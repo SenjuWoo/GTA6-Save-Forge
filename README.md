@@ -35,12 +35,10 @@ save; this forge decides which outfit goes where and shows you each one first.
 - **Any platform.** Share codes and outfit files for PS5 and friends, or write straight into a decrypted save.
 - **Agent-ready.** JSON on every command, a plan router and a ready-made agent skill.
 
-<div align="center">
-<img src="docs/presentation/turntable.gif" alt="Turntable of the street biker look: racer jacket, helmet, black sarong, gloves and thigh-high boots" width="230">
-&nbsp;&nbsp;
-<img src="docs/presentation/menu-install.png" alt="START-HERE.bat menu with install picked: both story saves written, sent and verified in the Xbox cloud" width="640">
-<br><sub>Left: the street biker pick turning in the 3D preview. Right: the menu installing the set.</sub>
-</div>
+<table align="center"><tr>
+<td align="center" width="32%"><img src="docs/presentation/turntable.gif" alt="Turntable of the street biker look: racer jacket, helmet, black sarong, gloves and thigh-high boots" width="100%"><br><sub>The street biker pick turning in the 3D preview</sub></td>
+<td align="center" width="68%"><img src="docs/presentation/menu-install.png" alt="START-HERE.bat menu with install picked: both story saves written, sent and verified in the Xbox cloud" width="100%"><br><sub>START-HERE.bat installing the set into two story saves</sub></td>
+</tr></table>
 
 ## Start in 3 steps
 
