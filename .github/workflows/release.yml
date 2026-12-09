@@ -1,0 +1,23 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python scripts/build_release.py
+      - name: Publish release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -c "import os,pathlib,re; v=os.environ['GITHUB_REF_NAME'].lstrip('v'); t=pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8'); m=re.search(r'^## '+re.escape(v)+r'\s*\n(.*?)(?=^## |\Z)', t, re.M|re.S); pathlib.Path('release-notes.md').write_text((m.group(1).strip() if m else 'GTA 6 Save Forge '+v)+'\n', encoding='utf-8')"
+          gh release create "${GITHUB_REF_NAME}" --title "GTA 6 Save Forge ${GITHUB_REF_NAME#v}" --notes-file release-notes.md dist/GTA6-Save-Forge-win64.zip dist/gta6_save_forge-*.whl dist/gta6_save_forge-*.tar.gz dist/SHA256SUMS.txt || \
+          gh release upload "${GITHUB_REF_NAME}" dist/GTA6-Save-Forge-win64.zip dist/gta6_save_forge-*.whl dist/gta6_save_forge-*.tar.gz dist/SHA256SUMS.txt --clobber

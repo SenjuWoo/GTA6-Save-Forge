@@ -44,7 +44,7 @@ save; this forge decides which outfit goes where and shows you each one first.
 
 1. Install **[Save Garage](https://savegarage.dev/download)** and open it once. It brings its own Python, so you need
    nothing else.
-2. Get this forge: **Code > Download ZIP** on this page (then unzip it), or `git clone https://github.com/SenjuWoo/GTA6-Save-Forge`.
+2. Get this forge: download **GTA6-Save-Forge-win64.zip** from [Releases](https://github.com/SenjuWoo/GTA6-Save-Forge/releases/latest) and unzip it, or `git clone https://github.com/SenjuWoo/GTA6-Save-Forge`.
 3. Close GTA VI on the Xbox (fully quit it, not just Quick Resume), close the Save Garage app, then double-click
    **`START-HERE.bat`**.
 

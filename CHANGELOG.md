@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Proper release assets: portable Windows ZIP (unzip, double-click `START-HERE.bat`), Python wheel and sdist. The 0.1.0 release shipped with no assets attached.
+- README now points at the release ZIP instead of GitHub's source ZIP.
+
 ## 0.1.0
 
 - First release.
