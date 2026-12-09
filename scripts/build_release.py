@@ -49,7 +49,7 @@ def checksums(assets: list[pathlib.Path]) -> pathlib.Path:
     lines = []
     for a in assets:
         lines.append(f"{hashlib.sha256(a.read_bytes()).hexdigest()}  {a.name}")
-    sums.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    sums.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
     return sums
 
 

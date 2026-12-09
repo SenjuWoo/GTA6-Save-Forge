@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- `SHA256SUMS.txt` now uses LF line endings, so `sha256sum -c` works unmodified on Linux and macOS (0.1.1 shipped CRLF sums from the Windows build).
+
 ## 0.1.1
 
 - Proper release assets: portable Windows ZIP (unzip, double-click `START-HERE.bat`), Python wheel and sdist. The 0.1.0 release shipped with no assets attached.
