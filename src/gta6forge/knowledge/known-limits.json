@@ -1,0 +1,51 @@
+{
+ "format": "gta6-known-limits",
+ "version": 1,
+ "provenance": "In-game tests on Xbox Series (GTA VI story saves edited through Save Garage 1.56.0), December 2026. Each entry says what was seen. Re-test after a game update.",
+ "base_layer": {
+  "top": {"id": "c0c41438", "state": "44e21c90", "what": "Base layer, top half: replaces the default top underwear."},
+  "bottom": {"id": "de83cfed", "state": "44e21c90", "what": "Base layer, bottom half: replaces the default bottom underwear, also under a skirt or sarong."}
+ },
+ "dropped_from_saved_outfits": {
+  "e3c07ceb": {"name": "Bathrobe", "seen": "The game removed it from the saved outfit on load."},
+  "2ee664f4": {"name": "Tie Front Shrug (Black Crochet)", "seen": "The game removed it from the saved outfit on load."},
+  "df5269a6": {"name": "Long Buttoned Beach Shirt (Black Linen)", "seen": "Removed from the saved outfit on load even in its own state d0e9dcbf; it can still be worn from the wardrobe by hand."},
+  "431ebb22": {"name": "Sport Motorcycle Helmet (Matte Black)", "seen": "The game removed it from the saved outfit on load. The costume Motorcycle helmet 71f2afc0 with the ponytail hair c3705dc9 stays."},
+  "8d087f6a": {"name": "Lab coat (costume)", "seen": "The game removed it from the saved outfit on load."},
+  "d37144eb": {"name": "Nightgown (costume, pink)", "seen": "The game removed it from the saved outfit on load."},
+  "356158ca": {"name": "Demon strap top (costume)", "seen": "The game removed it from the saved outfit on load."}
+ },
+ "kept_in_saved_outfits": {
+  "note": "Every piece of the curated Lucia preset was seen kept in game, owned and shop pieces alike, plus these costume pieces.",
+  "ids": ["c0c41438", "de83cfed", "71f2afc0", "c3705dc9", "05040263", "ee156d7e", "5fbc5b9f", "f00d49e6", "5981b546", "fe941ccf", "11a1bdcf", "8f0f8625", "a3d061d4"]
+ },
+ "pairs": {
+  "71f2afc0": {"needs": "c3705dc9", "why": "The costume helmet shows only with the ponytail hair piece in the same outfit."}
+ },
+ "game_behaviour": [
+  "Equipping glasses, hats or other accessories from the gameplay menu can bring trousers back over an outfit without them. Re-select the saved outfit to fix it; nothing in the save can stop it.",
+  "Masks and helmets may come off when an outfit is chosen from the wardrobe. Putting the outfit in a car trunk and changing from the trunk keeps them on.",
+  "The outfit Lucia is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
+  "While GTA VI runs on the Xbox (Quick Resume included) the cloud locks its saves. Quit the game fully before sending."
+ ],
+ "viewer_artifacts": [
+  "The base-layer pieces show as a skin-tone layer in the 3D viewer; the game draws them differently.",
+  "Some tops show small red marks in the viewer; the game draws them normally.",
+  "Some models have no textures in the viewer and draw white or tan (several blazers, leopard prints). The piece list under each preview names the real colour.",
+  "Body chains draw as dots in the viewer.",
+  "The black short sarong is sheer in game but solid in the viewer."
+ ],
+ "lucia_display_order": {
+  "what": "Lucia's Saved Outfits list order on the Xbox, top first, by outfit slot id. The installer fills slots in this order so preset outfit 1 is the top row.",
+  "slots": ["e251a9c6", "fd375f91", "fefd631d", "9c0b9d3b", "9dc7a0b3", "b8a05664", "ca6379ea", "880274e1", "563e915a", "6d89bedc"]
+ },
+ "states": {
+  "44e21c90": "base",
+  "a03cdd16": "hoodup",
+  "9ed83011": "hooddown",
+  "1e2f0834": "sneakers usual state",
+  "788c69c1": "racer jacket usual state",
+  "4c281f72": "gloves usual state",
+  "d0e9dcbf": "long shirt usual state"
+ }
+}

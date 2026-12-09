@@ -1,0 +1,372 @@
+{
+ "format": "gta6-outfit-preset",
+ "version": 1,
+ "name": "Lucia curated picks",
+ "author": "SenjuWoo",
+ "character": "lucia",
+ "note": "The default set: ten curated looks for Lucia, each checked in game. Wardrobe order, top first.",
+ "outfits": [
+  {
+   "name": "Black bandeau, short sarong, gold hoops, stilettos",
+   "label": "b68ccbec",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "28d00594",
+     "44e21c90"
+    ],
+    [
+     "b348c562",
+     "44e21c90"
+    ],
+    [
+     "4f4a1246",
+     "44e21c90"
+    ],
+    [
+     "fa01d66f",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "28d00594": "Stretch Bandeau (Black)",
+    "b348c562": "Short Sarong (Black)",
+    "4f4a1246": "Large Hoop Earrings (Gold)",
+    "fa01d66f": "Ankle Strap Stilettos (Black Leather)"
+   }
+  },
+  {
+   "name": "Bigness bra top, black pleated mini, stilettos",
+   "label": "f7fabd00",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "a3d061d4",
+     "44e21c90"
+    ],
+    [
+     "6393b674",
+     "44e21c90"
+    ],
+    [
+     "fa01d66f",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "a3d061d4": "Bigness Bra Top (Black)",
+    "6393b674": "Pleated Mini Skirt (Black)",
+    "fa01d66f": "Ankle Strap Stilettos (Black Leather)"
+   },
+   "acknowledgeState": true
+  },
+  {
+   "name": "Black sequin blazer, stilettos",
+   "label": "3d819159",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "999ecb4d",
+     "44e21c90"
+    ],
+    [
+     "fa01d66f",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "999ecb4d": "Single Breasted Blazer (Black Sequin)",
+    "fa01d66f": "Ankle Strap Stilettos (Black Leather)"
+   }
+  },
+  {
+   "name": "Stage outfit: corset, choker, fishnet sleeves, thigh-high boots",
+   "label": "d1e3e73e",
+   "flag": 0,
+   "kits": [
+    [
+     "5fbc5b9f",
+     "44e21c90"
+    ],
+    [
+     "f00d49e6",
+     "44e21c90"
+    ],
+    [
+     "5981b546",
+     "44e21c90"
+    ],
+    [
+     "fe941ccf",
+     "44e21c90"
+    ],
+    [
+     "11a1bdcf",
+     "44e21c90"
+    ],
+    [
+     "8f0f8625",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "5fbc5b9f": "Thigh-high boots",
+    "f00d49e6": "Underbust corset",
+    "5981b546": "Choker",
+    "fe941ccf": "Tape pieces (stage costume)",
+    "11a1bdcf": "Fishnet sleeves",
+    "8f0f8625": "Stage costume piece"
+   }
+  },
+  {
+   "name": "Pullover hoodie, hood up, white high-tops",
+   "label": "a4f1724d",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "eaba8bc0",
+     "a03cdd16"
+    ],
+    [
+     "6deb7b70",
+     "1e2f0834"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "eaba8bc0": "Pullover hoodie",
+    "6deb7b70": "Eris Rook 1 High Origins (White)"
+   }
+  },
+  {
+   "name": "White twist halter, white pleated mini, socks, sneakers",
+   "label": "9b42c930",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "8e967c99",
+     "44e21c90"
+    ],
+    [
+     "51d612f9",
+     "44e21c90"
+    ],
+    [
+     "12510f45",
+     "44e21c90"
+    ],
+    [
+     "549ab604",
+     "1e2f0834"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "8e967c99": "Twist Halter Top (White)",
+    "51d612f9": "Pleated Mini Skirt (White)",
+    "12510f45": "Plain Sports Socks (White)",
+    "549ab604": "Eris Strife 360 Basics (Black & White)"
+   }
+  },
+  {
+   "name": "Street biker: racer jacket, helmet, black sarong, gloves, thigh-high boots",
+   "label": "070c0c9b",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "05040263",
+     "788c69c1"
+    ],
+    [
+     "71f2afc0",
+     "44e21c90"
+    ],
+    [
+     "c3705dc9",
+     "44e21c90"
+    ],
+    [
+     "ee156d7e",
+     "4c281f72"
+    ],
+    [
+     "b348c562",
+     "44e21c90"
+    ],
+    [
+     "5fbc5b9f",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "05040263": "Racer jacket (Blacked-out biker costume)",
+    "71f2afc0": "Motorcycle helmet",
+    "c3705dc9": "Hair: ponytail (story)",
+    "ee156d7e": "Mayhem Racing Gloves",
+    "5fbc5b9f": "Thigh-high boots",
+    "b348c562": "Short Sarong (Black)"
+   }
+  },
+  {
+   "name": "Beach: glitter bikini top, body chains, zipped hoodie, visor, aviators",
+   "label": "45a85dea",
+   "flag": 0,
+   "kits": [
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "33b535e4",
+     "44e21c90"
+    ],
+    [
+     "4fd5cabd",
+     "44e21c90"
+    ],
+    [
+     "549ab604",
+     "1e2f0834"
+    ],
+    [
+     "1be2fd88",
+     "9ed83011"
+    ],
+    [
+     "73c480d1",
+     "44e21c90"
+    ],
+    [
+     "7c0f552b",
+     "44e21c90"
+    ],
+    [
+     "4f4a1246",
+     "44e21c90"
+    ],
+    [
+     "6539db49",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "de83cfed": "Base layer (bottom)",
+    "33b535e4": "Bejeweled Body Chains (Gold)",
+    "4fd5cabd": "Square Micro Bikini Top (Ivory Glitter)",
+    "549ab604": "Eris Strife 360 Basics (Black & White)",
+    "1be2fd88": "Basic Zipped Hoodie (Gray Heather Melange)",
+    "73c480d1": "Beach Visor (Black Straw)",
+    "7c0f552b": "Double Bridge Aviators (Gold & Black Lens)",
+    "4f4a1246": "Large Hoop Earrings (Gold)",
+    "6539db49": "Interlocking Chain Bracelet (Gold)"
+   }
+  },
+  {
+   "name": "Fishnet tights set",
+   "label": "5f04e6e1",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ],
+    [
+     "fe941ccf",
+     "44e21c90"
+    ],
+    [
+     "5d61ba5b",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)",
+    "fe941ccf": "Tape pieces (stage costume)",
+    "5d61ba5b": "Fishnet Tights (Black)"
+   }
+  },
+  {
+   "name": "Base layer",
+   "label": "62131f35",
+   "flag": 0,
+   "kits": [
+    [
+     "c0c41438",
+     "44e21c90"
+    ],
+    [
+     "de83cfed",
+     "44e21c90"
+    ]
+   ],
+   "pieces": {
+    "c0c41438": "Base layer (top)",
+    "de83cfed": "Base layer (bottom)"
+   }
+  }
+ ],
+ "id": "lucia-curated"
+}

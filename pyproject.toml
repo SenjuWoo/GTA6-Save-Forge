@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gta6-save-forge"
+dynamic = ["version"]
+description = "Outfits for Lucia in GTA VI story saves: a curated set, describe-to-outfit, 3D previews, one-click Xbox cloud install through Save Garage"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "SenjuWoo"}]
+keywords = ["gta6", "gta-vi", "save-editor", "save-garage", "outfits", "xbox"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SenjuWoo/GTA6-Save-Forge"
+
+[project.scripts]
+gta6forge = "gta6forge.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "gta6forge.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gta6forge = ["knowledge/*.json", "presets/*.json"]

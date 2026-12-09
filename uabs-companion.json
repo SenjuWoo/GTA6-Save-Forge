@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "gta6-save-forge",
+ "entry": {
+  "repository": "https://github.com/SenjuWoo/GTA6-Save-Forge",
+  "install": "START-HERE.bat (no install needed) or Install.ps1 (venv + launcher on PATH + skill)",
+  "markers": ["src/gta6forge/cli.py", "gta6forge.cmd"],
+  "doctor": ["gta6forge", "doctor"],
+  "launchers": ["gta6forge.cmd", "START-HERE.bat"],
+  "capabilities": ["gta6forge", "guide"],
+  "platforms": ["windows"]
+ }
+}
