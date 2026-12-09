@@ -1,13 +1,46 @@
+<div align="center">
+
+<img src="docs/presentation/hero.jpg" alt="GTA 6 Save Forge: four of Lucia's outfits rendered in Save Garage's 3D viewer next to the forge's title" width="100%">
+
 # GTA 6 Save Forge
 
 **Outfits for Lucia in GTA VI story saves. Pick from a curated set, or describe a look in plain words and get it
 with a 3D preview. Then install it into your Xbox cloud saves in one go.**
 
+[![CI](https://github.com/SenjuWoo/GTA6-Save-Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/GTA6-Save-Forge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/SenjuWoo/GTA6-Save-Forge?color=ff4f9a)](https://github.com/SenjuWoo/GTA6-Save-Forge/releases/latest)
+![Game](https://img.shields.io/badge/game-GTA%20VI-ffb03b)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
+[![Needs Save Garage](https://img.shields.io/badge/needs-Save%20Garage-7a3cff)](https://savegarage.dev/download)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Start](#start-in-3-steps) · [Curated picks](#the-curated-picks-the-default-preset) · [Make an outfit](#make-an-outfit-from-words) · [Install](#install-the-curated-outfits) · [For AI agents](#for-ai-agents) · [Commands](#commands)
+
+</div>
+
 Built on [Save Garage](https://savegarage.dev/download). Save Garage reads, checks, backs up, writes and sends every
 save; this forge decides which outfit goes where and shows you each one first.
 
+> [!TIP]
 > **Best paired with [Veyra-Xbox-NVIDIA](https://github.com/SenjuWoo/Veyra-Xbox-NVIDIA)**: stream GTA VI from your
 > Xbox to your PC at 1440p with NVIDIA frame generation and AI video enhancement, with a real-time GPU face swap.
+
+## What it does
+
+- **Ten curated looks, installed by default.** One click fills Lucia's Saved Outfits list in every story save.
+- **Describe a look, get it.** Plain words go in; matching garments, a game outfit name and a front/back 3D preview come out.
+- **Xbox cloud install that doesn't fight the game.** It waits while GTA VI is running, redoes the work if the game saves mid-run, and verifies the cloud copy.
+- **One-step undo.** Save Garage backs up every save before a send; menu 6 puts them back.
+- **Any platform.** Share codes and outfit files for PS5 and friends, or write straight into a decrypted save.
+- **Agent-ready.** JSON on every command, a plan router and a ready-made agent skill.
+
+<div align="center">
+<img src="docs/presentation/turntable.gif" alt="Turntable of the street biker look: racer jacket, helmet, black sarong, gloves and thigh-high boots" width="230">
+&nbsp;&nbsp;
+<img src="docs/presentation/menu-install.png" alt="START-HERE.bat menu with install picked: both story saves written, sent and verified in the Xbox cloud" width="640">
+<br><sub>Left: the street biker pick turning in the 3D preview. Right: the menu installing the set.</sub>
+</div>
 
 ## Start in 3 steps
 
@@ -17,19 +50,8 @@ save; this forge decides which outfit goes where and shows you each one first.
 3. Close GTA VI on the Xbox (fully quit it, not just Quick Resume), close the Save Garage app, then double-click
    **`START-HERE.bat`**.
 
-The menu does the rest:
-
-```
-   1  Install outfits into my Xbox cloud saves
-   2  Preview the outfits (3D, front and back)
-   3  Make a new outfit from a description (with preview)
-   4  List outfits in a preset
-   5  Presets: list, choose the default
-   6  Undo the last send (restore the cloud saves)
-   7  Capture my in-game outfits into a preset
-   8  Share codes for friends
-   9  Health check
-```
+The menu does the rest: install, preview, make, list, presets, undo, capture, share and health check, each one
+number away.
 
 The first time, the Xbox app on your PC signs you in. Save Garage backs up your cloud saves before anything is sent,
 and **6** puts them back.
@@ -38,6 +60,8 @@ and **6** puts them back.
 
 Ten looks, each checked in game. They fill the **Saved Outfits** list in this order, top first, under the game's own
 outfit names.
+
+![Two curated picks rendered front and back: the black bandeau with short sarong, and the white twist halter with white pleated mini](docs/presentation/curated-picks.jpg)
 
 | # | In-game name | The look |
 |---|---|---|
@@ -63,6 +87,8 @@ gta6forge make "black bandeau, black sarong, gold hoops, heels"
 The forge picks the best match for each piece from Save Garage's catalogue (2,700+ garments for Lucia). It prefers
 pieces Lucia already owns and pieces the game is known to keep. Then it renders a front and back preview and asks
 whether to add the outfit to your preset (`my-outfits` unless you name one).
+
+![gta6forge make turning "red bikini top, denim shorts, aviators, gold hoops, white sneakers" into five garments, with the rendered front and back](docs/presentation/make-demo.jpg)
 
 - **Base layer by default:** the outfit gets the base layer in place of the game's default underwear, unless you
   ask for underwear or say `with underwear` (`--under keep`).
@@ -153,6 +179,8 @@ Every command speaks JSON when piped, or with `--json`. Exit codes:
 
 `gta6forge doctor` checks the setup. `gta6forge guide` lists the commands this version has. `gta6forge plan "<request>"`
 routes a request to the right command.
+
+![gta6forge doctor with every check green, and a catalogue search for black bandeaus](docs/presentation/install-check.png)
 
 The agent is the "AI" in describe-to-outfit:
 
