@@ -12,6 +12,8 @@ Version: 0.1.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - `src/gta6forge/presets/lucia-curated.json`: default preset. `knowledge/known-limits.json`, `knowledge/labels.json`: domain facts.
 - `workspace/` (gitignored): user presets, previews, share, logs, cache (catalogue per Save Garage version, wardrobe.json private).
 
+- Presentation: README hero, badges, turntable GIF, curated/make/menu/doctor shots in docs/presentation (real Save Garage 3D renders and real CLI text); presentation_check --kind tool PASS; live page checked in browser. Social preview image (docs/presentation/social-preview.png) must be uploaded in repo Settings > Social preview (no API).
+
 ## Done (evidence)
 
 - Live Xbox cloud dry run through the forge: 4 story saves, all "already has this set" (the set installed by the predecessor tool); nothing sent.
