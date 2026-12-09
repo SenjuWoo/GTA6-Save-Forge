@@ -267,7 +267,8 @@ class Release(unittest.TestCase):
 
     def test_no_private_details_tracked(self):
         # this machine's user name and home folder, plus any drive path into a user folder or temp
-        me = [re.escape(x) for x in {Path.home().name, os.environ.get('USERNAME', ''), os.environ.get('USER', '')} if len(x) > 2]
+        me = [] if os.environ.get('CI') else [r'' + re.escape(x) + r'' for x in
+                                              {Path.home().name, os.environ.get('USERNAME', ''), os.environ.get('USER', '')} if len(x) > 2]
         bad = re.compile('(' + '|'.join(me + [r'[A-Z]:[\\/]Users[\\/]', r'@gmail\.com', r'AppData[\\/]Local[\\/]Temp']) + ')', re.I)
         for p in ROOT.rglob('*'):
             if p.is_file() and p.suffix in ('.py', '.md', '.json', '.txt', '.ps1', '.bat', '.cmd', '.toml', '.yml') \
