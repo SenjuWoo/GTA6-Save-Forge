@@ -65,6 +65,7 @@ Save Garage supports two ways to change how Lucia or Jason looks:
    - Combine with any of the **35 body sliders** (`gta6forge looks sliders`):
      ```powershell
      gta6forge looks apply --who lucia --preset mandy --slider chest-volume=0.6 --slider butt-shape=0.9 --dry-run
+     gta6forge looks apply --who lucia --body thicc --cloud --saves "Child's Play" --yes
      ```
    - Every swap automatically saves the character's original look snapshot to `workspace/look-backups/` so `gta6forge looks restore --who lucia` restores it cleanly.
    - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`.

@@ -160,6 +160,8 @@ def build_parser():
                    help='reset to the character\'s own look first, so no piece of the previous look stays in the save '
                         '(use when switching looks, or to get an NPC look bare for dressing piece by piece)')
     p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable), e.g. --slider chest-volume=0.6')
+    p.add_argument('--body', help='named body shape: thicc, thicc-belly, slim, max (expands to sliders; '
+                                  '1.0 is the game\'s own ceiling, higher values snap to it)')
     _add_target_flags(p)
 
     p = lsub.add_parser('restore', help='restore original look from workspace/look-backups (or preset=own)')

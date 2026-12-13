@@ -190,6 +190,43 @@ def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50
 
 
 # ------------------------------------------------------------------ 35 body sliders
+# Named body shapes, expanded to slider pairs. Values are the game's own steps; 1.0 is the ceiling of
+# every slider's kit list, so nothing here can go past what the game itself offers.
+BODY_PRESETS = {
+    'thicc': {
+        'chest-volume': 1.0, 'weight-chest': 1.0, 'chest-lift': 1.0,
+        'weight-butt': 1.0, 'butt-shape': 1.0, 'muscle-butt': 1.0,
+        'weight-hip': 1.0, 'hip-height': 1.0,
+        'weight-thigh': 1.0, 'thigh-upper-width': 1.0, 'muscle-thigh': 1.0,
+    },
+    'thicc-belly': {
+        'chest-volume': 1.0, 'weight-chest': 1.0, 'chest-lift': 1.0,
+        'weight-butt': 1.0, 'butt-shape': 1.0, 'muscle-butt': 1.0,
+        'weight-hip': 1.0, 'hip-height': 1.0,
+        'weight-thigh': 1.0, 'thigh-upper-width': 1.0, 'muscle-thigh': 1.0,
+        'weight-belly': 1.0, 'muscle-belly': 0.4,
+    },
+    'slim': {
+        'chest-volume': -0.6, 'weight-chest': -1.0, 'chest-lift': 0.6,
+        'weight-butt': -0.6, 'butt-shape': 1.0,
+        'weight-hip': -1.0, 'weight-thigh': -1.0, 'thigh-upper-width': 0.2,
+        'weight-belly': -1.0, 'muscle-belly': 0.0,
+    },
+}
+
+
+def body_preset(name):
+    """Named body shape -> ['slug=value', ...]; every slider at its own maximum for 'max'."""
+    key = str(name or '').strip().lower()
+    if key == 'max':
+        return [f'{s["slug"]}={s["max"]}' for s in sliders_catalog()]
+    shape = BODY_PRESETS.get(key)
+    if not shape:
+        raise Stop(f'Unknown body shape "{name}".',
+                   fix='Use one of: ' + ', '.join(sorted(list(BODY_PRESETS) + ['max'])) + '.', code='bad_args')
+    return [f'{k}={v}' for k, v in shape.items()]
+
+
 def sliders_catalog(home=None):
     return sg.body_sliders(home)
 

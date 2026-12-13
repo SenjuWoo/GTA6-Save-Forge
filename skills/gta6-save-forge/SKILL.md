@@ -37,7 +37,7 @@ Start any session with `gta6forge capabilities` (returns all 7 categories + live
   - `nudist` includes 8 female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
 - List all 35 body sliders: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
 - Swap playermodel and/or apply body sliders (auto-saves restore backup to `workspace/look-backups/`):
-  `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
+  `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--clean] [--body thicc|thicc-belly|slim|max] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
   - Console tip: load playermodel-swapped saves manually from **Load Game** in GTA VI (not Continue).
 - Restore original look: `gta6forge looks restore --who lucia|jason [--file ... | --cloud]`
 - Dress an active NPC look directly: `gta6forge looks dress --who lucia --ids <id1,id2:state> [--file ... | --cloud]`

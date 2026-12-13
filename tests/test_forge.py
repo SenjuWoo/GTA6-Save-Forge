@@ -250,6 +250,19 @@ class LooksAndSaveOps(Env):
         self.assertFalse(any('Reset to the character' in c for c in res2['whatYouGet']['changes']))
         self.assertFalse(any('Generated look' in e for e in res2['whatYouGet']['expect']))
 
+    def test_body_presets_expand_to_sliders(self):
+        thicc = looks.body_preset('thicc')
+        self.assertEqual(len(thicc), 11)
+        self.assertIn('chest-volume=1.0', thicc)
+        self.assertIn('weight-butt=1.0', thicc)
+        belly = looks.body_preset('thicc-belly')
+        self.assertIn('weight-belly=1.0', belly)
+        self.assertEqual(len(belly), 13)
+        self.assertIn('weight-belly=-1.0', looks.body_preset('slim'))
+        with self.assertRaises(core.Stop) as c:
+            looks.body_preset('nope')
+        self.assertEqual(c.exception.code, 'bad_args')
+
     def test_apply_patch_dry_run_what_you_get(self):
         res = saveops.apply_patch(
             {'world': {'health': 'full'}},

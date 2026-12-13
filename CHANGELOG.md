@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+
+- **`looks apply --body thicc|thicc-belly|slim|max`:** named body shapes expanded to the game's own slider kits. `thicc` maxes chest volume/weight/lift, butt weight/shape/muscle, hips and thighs (11 sliders); `thicc-belly` adds belly weight and muscle; `slim` is the inverse; `max` sets all 35 sliders to their own ceiling.
+- Slider values are the game's own steps: every slider tops out at 1.0, and higher numbers snap to it, so nothing can go past what the game offers.
+
 ## 0.2.4
 
 - **`looks apply --clean`:** resets the character to their own look first, then writes the look, so no face/hair/body piece of a previous look stays in the save. Useful when switching looks, or to get an NPC look bare before dressing it piece by piece.
