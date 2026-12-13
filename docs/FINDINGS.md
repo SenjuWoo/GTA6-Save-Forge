@@ -1,0 +1,118 @@
+# Findings: what was proven on a console
+
+Everything here was observed on a retail Xbox with GTA VI story saves edited through Save Garage, December 2026.
+Nothing in this file is inferred from the file format alone — each line says what was seen. Re-test after a game
+update, and keep the limits in `src/gta6forge/knowledge/known-limits.json` as the machine-readable copy.
+
+## Body sliders (35)
+
+**The values are absolute positions, not offsets.** Every slider picks a kit that replaces the character's own
+position on that axis. Lucia's own `weight-thigh` is 0.4, so `weight-thigh=0.1` is thinner than her default — it is
+not "her default plus 0.1". The only thing that stacks on top is the game's fat scale (below).
+
+**Steps.** Most sliders move in 0.1 steps over −1.0…1.0. `chest-lift`, `chest-height`, `hip-height` and the muscle
+sliders move in **0.2** steps; a value between two steps snaps **up** (0.5 → 0.6, 0.3 → 0.2 on a 6-step slider).
+Requests outside a slider's own range are refused rather than clamped, so `thigh-upper-width` has no negative side —
+its floor is 0.0.
+
+**What each axis actually does (chest):**
+
+| Slider | Effect seen |
+|---|---|
+| `chest-volume` | size along the length/projection axis — the main "bigger" control |
+| `weight-chest` | sag and mass — higher reads heavier and lower |
+| `chest-lift` | angle only; at 1.0 the breasts read glued-on/artificial, 0.6 is perky without it |
+| `chest-height` | where the chest sits on the torso; −0.2 sits lower |
+
+A high volume with low weight and moderate lift is the firm-and-long read. Raising weight to fix "not long enough"
+makes them saggier instead — that inversion was tested both ways.
+
+**Legs:** `thigh-upper-width` is the direct gap control (0.0 is the narrowest the game offers), `weight-thigh` adds
+mass, and `muscle-thigh` grows the **lower** thigh — at 0.8 the upper thighs close up again, which is why the tuned
+shape keeps muscle low and width at the floor.
+
+**Fit ceilings seen in game:** chest volume 0.6–0.7 stays inside most tops (0.8 slipped), butt `weight` 0.4 is the
+practical top (0.5 clips skirts), and the game's own fat scale stacks on top of all of it.
+
+Sliders do **not** break geometry at maximum — 1.0 on chest, butt and hips rendered without corruption, it simply
+looked extreme.
+
+## The fat scale
+
+The game stores a weight level 0–3 (stats page "Body Shape") inside `$0x98a91935 = 4 × strength + weight` in
+`ScriptCharacterPhysique`; the matching attribute slot 14 is 40/60/80/100 for weights 0–3. A character at weight 2 is
+two thirds of the way up that scale and reads visibly heavier than the same sliders on a lean character.
+
+`--fat 0..3` compensates: the four mass sliders (`weight-chest`, `weight-butt`, `weight-thigh`, `weight-calf`) shift by
+`(2 − fat) × 0.2`, so a lean character still gets the big chest and butt the shape promises. The presets are tuned at
+fat level 2 and are used exactly as written at that level.
+
+## Looks (`charLooks`)
+
+A look is four separate sets of kits:
+
+| Part | Carries |
+|---|---|
+| `face` | head model, eyes, teeth, **the head's skin tone** |
+| `hair` | hairstyle |
+| `body` | **the body's skin tone** (and its overlays) |
+| `outfit` | clothes |
+
+Consequences proven in game:
+
+- **`face,hair` alone leaves the character's own body skin.** With Vicki's head that produced a light head on the
+  darker body — the "mismatched skin" report. Including `body` fixed it.
+- **`faceOnly` looks** (Andrea and a handful of others) have the player's own skin in the game's data, so their head
+  sits on the body with no seam and no tone change.
+- Generated `ped_*` looks carry **no body kits at all** and their outfit pieces are NPC-only, so they only ever swap a
+  head and hair.
+- **Choosing a saved outfit in game puts the character's own head back.** Single clothing pieces keep the look; saved
+  outfits reset it. `looks dress` exists for wearing clothes over a look without that reset.
+- The look's own outfit can hang the wardrobe, which is why `looks apply` defaults to `face, hair, body`.
+- Reload required: use **Load Game**; Continue/auto-resume can keep the previous appearance.
+
+## Community looks that work
+
+Console-confirmed on the player rig, with full wardrobe access: **Mandy, Vicki, Andrea, Valentina, Sexyy Red, Nicole**
+(Lucia) and **Niko Bellic, Dre'Quan** (Jason). All are `charLooks` swaps — PlayerPed stays the player's.
+
+## What does not work
+
+- **`mmChar` PlayerPed swaps are ignored.** `cs_vicki` was written correctly (`0x13ee48c8` in both the local and the
+  cloud save) and the game still loaded Lucia; the cloud copy kept the hash, so the game neither applies nor rewrites
+  it. Use a `charLooks` look instead.
+- **NPC-only garments cannot be worn.** All four of Vicki's pieces are refused with `save_npc_only`, alone and
+  together, with her look active. `looks closet` can list them; the worn record will not take them.
+- **Some wardrobe garments are dropped from saved outfits on load** (bathrobe, tie front shrug, long buttoned beach
+  shirt, sport motorcycle helmet, lab coat). They can still be worn by hand from the wardrobe.
+- **Photo mode and camera locks are not in the save.** A save with the camera locked (nudist outfit) and one with it
+  free had byte-identical `Camera`, `Photos`, `PhotosBitset` and `photoIds` sections. The restriction is evaluated at
+  runtime from the outfit and the scene; no save edit can lift it, and a console has no injection route.
+
+## Saved outfits
+
+- Each character has 11 outfit slots; the game lists 10 and hides `a1205245`. The limit is 10 filled.
+- `install` fills the first empty slot in the save's order, so an install can land in a slot the user already cares
+  about. Capture or read the slots before writing if the user's outfits matter.
+- `restore --yes` only undoes the **last send** (Save Garage keeps one pre-send backup). For anything older, rebuild
+  the slots from a decrypted copy and write them with `outfitEditor`, naming the slot explicitly. Costume/base-layer
+  pieces need `allowUnwritten: true` plus `acknowledgeUnverified: true`, otherwise the write fails with
+  `save_unknown_state`.
+
+## Hair
+
+96 barber styles and 52 colours for Lucia, 130 styles and 62 colours for Jason, all writable from the save:
+`salon barber --style <id> --colour <id>`. No barber visit needed. A look writes its own hair, so change the hair
+after the look is in place.
+
+## Console test matrix
+
+| # | Test | Verdict |
+|---|---|---|
+| 1 | `make` outfit + `install` (slot 1) | pass |
+| 2 | `looks apply --preset mandy` | pass |
+| 3 | `looks apply --preset ped_5238feaf` (nudist) | pass-partly — face/hair only, not nude |
+| 4 | body slider (`chest-volume=0.8`) | pass |
+| 5 | `mmChar` model swap (`cs_vicki`) | **fail** — written, ignored by the game |
+| 6 | `--body thicc` at max | pass, with fit caveats |
+| 7 | `looks apply --preset vicki` / `andrea` | pass (with `body` in the parts) |

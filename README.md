@@ -130,12 +130,18 @@ Previews come from Save Garage's own 3D viewer, rendered off-screen on your GPU 
 
 ## Known game behaviour
 
-From in-game tests; the data lives in [`known-limits.json`](src/gta6forge/knowledge/known-limits.json).
+From in-game tests; the data lives in [`known-limits.json`](src/gta6forge/knowledge/known-limits.json) and the full
+write-up in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 - **Dropped from saved outfits:** Bathrobe, Tie Front Shrug, Long Buttoned Beach Shirt, Sport Motorcycle Helmet, Lab coat, Nightgown, Demon strap top.
 - **Helmet:** the costume Motorcycle helmet (`71f2afc0`) stays only with ponytail (`c3705dc9`), added automatically.
 - **Masks & helmets:** may come off from the wardrobe — put the outfit in a car trunk and equip from the trunk.
 - **Playermodels on console:** load the edited save manually from **Load Game** (not Continue).
+- **`mmChar` PlayerPed swaps are ignored by the game.** The hash is written (and stays in the cloud save) but the game loads the player's own model; use a `charLooks` look instead.
+- **NPC-only garments cannot be worn** (`save_npc_only`), even with the NPC's look active — `looks closet` lists them, the worn record refuses them.
+- **Face and body skin are separate kits:** `--parts face,hair` leaves the character's own body tone (mismatched head); include `body` for a matching skin. `faceOnly` looks (Andrea and a few others) use the player's own skin, so their head swaps cleanly.
+- **Photo mode / camera locks are not in the save:** a locked and an unlocked save had byte-identical `Camera`, `Photos`, `PhotosBitset` and `photoIds` sections.
+- **Body sliders are absolute, not additive**, and the game's fat scale (weight level 0–3) stacks on top: `--fat 0..3` shifts the four mass sliders by 0.2 per level away from the tuned level 2.
 
 ## For AI agents
 

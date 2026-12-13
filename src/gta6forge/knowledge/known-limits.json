@@ -102,7 +102,13 @@
  ],
  "physique_notes": [
   "35 body sliders (chest volume/height/lift, butt shape, hip height, thigh width, 14 muscle sliders, 12 weight sliders, 3 extra controls) can be applied alone or combined with an NPC look.",
-  "Save Garage pins weight to 0 when strength is set to a character's maximum (Lucia 4, Jason 3), matching game-written saves so gym progression does not lock."
+  "Save Garage pins weight to 0 when strength is set to a character's maximum (Lucia 4, Jason 3), matching game-written saves so gym progression does not lock.",
+  "Slider values are absolute positions, not offsets: Lucia's own weight-thigh is 0.4, so 0.1 is thinner than her default. Only the game's fat scale stacks on top.",
+  "Steps: most sliders 0.1 over -1.0..1.0; chest-lift, chest-height, hip-height and the muscle sliders are 0.2 steps and a value between steps snaps up (0.5 -> 0.6). A slider never goes past its own range (thigh-upper-width floors at 0.0).",
+  "Chest axes as seen in game: chest-volume is length/projection, weight-chest is sag, chest-lift is angle only (1.0 reads artificial, 0.6 perky), chest-height is where the chest sits.",
+  "Legs: thigh-upper-width is the pelvic-gap control (0.0 is the floor), weight-thigh adds mass, muscle-thigh grows the lower thigh - at 0.8 the upper thighs close again.",
+  "Fit ceilings seen in game: chest volume 0.6-0.7 stays inside most tops (0.8 slipped), butt weight 0.4 is the practical top (0.5 clips skirts). Sliders do not corrupt geometry at 1.0, they just look extreme.",
+  "Fat scale: weight level 0..3 in ScriptCharacterPhysique $0x98a91935 = 4 x strength + weight (attribute slot 14 = 40/60/80/100). Presets are tuned at level 2; '--fat 0..3' shifts weight-chest, weight-butt, weight-thigh and weight-calf by (2 - fat) x 0.2."
  ],
  "states": {
   "44e21c90": "base",

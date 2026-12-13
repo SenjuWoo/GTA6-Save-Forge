@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- **`docs/FINDINGS.md`:** everything proven on a console in one place — slider semantics and steps, the fat-scale maths, look parts and skin, what the game ignores (`mmChar` PlayerPed), what it refuses (NPC-only garments), saved-outfit behaviour and the slot-restore technique, and the photo-mode/camera finding.
+- `known-limits.json` `physique_notes` now carries the slider semantics, the step behaviour, the fit ceilings and the fat-scale formula, so an agent reading the knowledge file alone does not have to rediscover them.
+- README and the shipped `gta6-save-forge` skill updated with the same conclusions.
+
 ## 0.6.0
 
 - **`looks closet --preset vicki`:** lists a look's own pieces (outfit, body, face, hair) as kit ids, so the clothes a swapped NPC wears can be read out of her record even when they never appear in the wardrobe or the stores.
