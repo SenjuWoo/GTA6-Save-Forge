@@ -8,7 +8,7 @@ Version: 0.2.2 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - `src/gta6forge/commands.py`: outfits & wardrobe (Lucia & Jason `install` / `restore` / `capture` / `share` / `file` / `preview` / `make` / `catalog` / `outfits-builtin` / `show` / `presets`).
 - `src/gta6forge/looks.py`: 1,306 NPC playermodel swaps (`charLooks`), 35 body sliders, auto look-backups, `npcDress`, `mmChar` raw glitches & `PlayerPed` swaps, `salon` (`barber`, `storyHair`, `tattoos`, `nails`).
 - `src/gta6forge/saveops.py`: 7-category `capabilities` map, `What You Get / What to Expect` patch envelope, `inspect`, `money`, `weapons`, `items`, `garage`, `world`, `teleport`, `completion`, `raw`, atomic `patch`, `api` passthrough.
-- `src/gta6forge/sg.py`: Save Garage 1.60.0 engine client (private port + token), jobs, Xbox cloud flow, local save open, `body_sliders`, `teleport_spots`, `inspect_save`, generic `request`.
+- `src/gta6forge/sg.py`: Save Garage 1.60.0 engine client (private port + token), jobs, Xbox cloud flow, local save open, `body_sliders`, `teleport_spots`, `inspect_save`, generic `request`, `resolve_saves` (slot or in-game save name).
 - `src/gta6forge/preview.py`: headless Edge/Chrome over DevTools, Save Garage 3D viewer (Lucia & Jason outfits, single garments, vehicles, weapons), contact sheet.
 - `src/gta6forge/maker.py`: words/ids to outfit (Lucia + Jason, variants); `catalog.py`: 5,440 garments + built-in/modded outfits + dual-character wardrobe cache.
 - `src/gta6forge/presets/lucia-curated.json`: default Lucia preset. `knowledge/known-limits.json` (v2), `knowledge/labels.json`: domain facts.
@@ -27,6 +27,7 @@ Version: 0.2.2 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 
 - **v0.2.0** — tag `a65daa6` (2026-12-13T01:17Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.0 (published 01:19:04Z). CI and release workflow green. `.github/workflows/release.yml` builds the assets on a clean windows-latest checkout and uploads them with `--clobber`, so published files differ from local `dist/` only by CRLF in the four launcher scripts. Published SHA256SUMS: zip `8ad147d1…a0a2`, whl `8f01f169…ae24`, tar.gz `c5b9a3a8…767b`.
 - **v0.2.1** — tag `2d344e6` (2026-12-13T01:33Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.1. Count corrections (35 sliders, 52 built-in game outfits + 44 modded/costume looks, README anchor) built and published by the same tag workflow. Published SHA256SUMS: zip `bd9f9c58…e1fd`, whl `4fc301b5…912d`, tar.gz `ad927931…2877`; `sha256sum -c` verified against the downloaded assets. v0.2.0 release notes were also corrected to the same numbers.
+- **v0.2.2** — tag `18fc117`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.2. `gta6forge saves` lists cloud saves by in-game name; `--saves`/`--save` accept the name or a unique fragment (manual save beats its autosave); results show the name. 47/47 tests, CI + release workflow green, published zip verified.
 
 ## Gaps
 
