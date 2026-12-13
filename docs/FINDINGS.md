@@ -93,6 +93,9 @@ system is broken". Before any console send:
 2. Pass that slot **and** its autosave.
 3. If the autosave already holds the target state, the engine answers `no_change` and the whole batch stops — send to
    the remaining slot on its own rather than assuming the first one was written.
+4. **`--dry-run` is not a post-write verifier.** It previews the change against the save's base data, so it keeps
+   saying "would patch" even when the save already holds that exact look. Re-running the real apply is the check: a
+   save that already matches answers `no_change`, which means the write is in place.
 
 ## What does not work
 

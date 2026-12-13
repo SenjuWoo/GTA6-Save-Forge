@@ -14,6 +14,7 @@ Start any session with `gta6forge capabilities` (returns all 7 categories + live
 - Targets: `--file <SARC000N>` (writes `<file>-edited` or `--out`), `--cloud [--saves ...]` (requires `--yes` to upload), or `--dry-run` (previews without writing).
 - `--saves` and `--save` take the slot (`SARC0003`) or the in-game name (`"Child's Play"`, case and punctuation tolerant, unique fragment allowed); a manual save beats its own autosave. `gta6forge saves` lists cloud saves with their in-game names.
 - **Always resolve the slot first.** The game loads the newest manual save, and a new save made in game changes which slot that is — writes to the previous slot look like they did nothing. Run `gta6forge saves`, take the newest manual slot plus its autosave, and pass both.
+- **To check a write landed, re-run the real apply:** a save that already holds the look answers `no_change`. `--dry-run` always says "would patch" (it previews against the base data) and cannot confirm a finished write.
 - Quit GTA VI fully on Xbox and close the Save Garage desktop app before engine commands.
 - Never parse/write save bytes manually; Save Garage handles decryption, checks, backups, and cloud verification.
 
