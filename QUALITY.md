@@ -1,4 +1,4 @@
-# QUALITY: GTA 6 Save Forge 0.3.1
+# QUALITY: GTA 6 Save Forge 0.3.2
 
 | Area | Score | Evidence |
 |---|---|---|

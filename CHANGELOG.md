@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- **Chest lift 0.3 instead of 1.0:** at the top of the lift range the breasts read as artificial. Lift is the angle control (it tilts the tissue up without adding size), so it now sits near her own value while volume carries the size.
+
 ## 0.3.1
 
 - **Thighs narrowed for the pelvic gap:** `thigh-upper-width` and `weight-thigh` drop to 0.2 while `muscle-thigh` stays 0.8, so the upper thighs separate while the lower thigh keeps its mass. Chest eased to volume 0.8, weight 0.3, height −0.1 (lift still 1.0).

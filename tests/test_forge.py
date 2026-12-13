@@ -260,7 +260,7 @@ class LooksAndSaveOps(Env):
         self.assertIn('weight-belly=1.0', belly)
         self.assertEqual(len(belly), 13)
         self.assertIn('weight-belly=-1.0', looks.body_preset('slim'))
-        self.assertIn('chest-lift=0.5', looks.body_preset('thicc', 0.5))
+        self.assertIn('chest-volume=0.4', looks.body_preset('thicc', 0.5))
         with self.assertRaises(core.Stop) as c:
             looks.body_preset('nope')
         self.assertEqual(c.exception.code, 'bad_args')
