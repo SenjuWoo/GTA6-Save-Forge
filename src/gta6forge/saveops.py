@@ -2,7 +2,7 @@
 
 Seven categories organize every feature across CLI, JSON output, guide, menu, and agent skill:
   1. outfits      - Outfits & Wardrobe (Lucia & Jason garments, describe-to-outfit, presets, 3D previews, install)
-  2. playermodels - Playermodels, NPC Swaps & 34 Body Sliders (charLooks, npcDress, mmChar glitches & PlayerPed swap)
+  2. playermodels - Playermodels, NPC Swaps & 35 Body Sliders (charLooks, npcDress, mmChar glitches & PlayerPed swap)
   3. salon        - Salon & Style (barber, story hair, tattoos, nails)
   4. gear         - Money, Weapons & Items (cash/bank, 7,045 items, guns, attachments, ammo, consumables, equip)
   5. garage       - Garage & Vehicles (parked cars, properties, mods, part swaps, police kits, plates, share codes)
@@ -22,7 +22,7 @@ CATEGORIES = [
     {
         'id': 'outfits',
         'title': 'Outfits & Wardrobe',
-        'summary': 'Lucia & Jason garments (5,440), built-in & modded looks (443+), NSFW/nudist base layers, presets, 3D renders, Xbox cloud & local save install.',
+        'summary': 'Lucia & Jason garments (5,440), built-in game outfits (52) + modded/costume looks (44), NSFW/nudist base layers, presets, 3D renders, Xbox cloud & local save install.',
         'commands': ['catalog', 'outfits-builtin', 'make', 'preview', 'presets', 'show', 'install', 'capture', 'share', 'file'],
         'evidence': 'tested (Lucia curated & cloud install); experimental-confirmed (Jason & costume try-ons)',
     },

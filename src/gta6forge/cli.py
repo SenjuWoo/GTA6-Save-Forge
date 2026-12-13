@@ -105,7 +105,7 @@ def build_parser():
     p.add_argument('--limit', type=int, default=40)
     p.add_argument('--refresh', action='store_true', help='read the catalogue and wardrobe again')
 
-    p = add('outfits-builtin', 'list Save Garage 443 game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
+    p = add('outfits-builtin', 'list Save Garage 52 game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
     p.add_argument('text', nargs='?', default='')
     p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--group', choices=['game', 'modded', 'costume'])
@@ -558,7 +558,7 @@ def run_menu(a):
         print('   4  List outfits in a preset / choose default')
         print('   5  Capture in-game outfits or write share codes')
         print('  [Playermodels, Body Sliders & Salon]')
-        print('   6  Browse NPC playermodels & 34 body sliders (looks)')
+        print('   6  Browse NPC playermodels & 35 body sliders (looks)')
         print('   7  Swap playermodel / apply body sliders (dry-run preview first)')
         print('  [Gear, Garage, World & Completion]')
         print('   8  Inspect local/cloud save summary across all categories')

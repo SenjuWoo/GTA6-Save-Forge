@@ -2,7 +2,7 @@
 
 catalogue: every garment Save Garage knows for Lucia and Jason (GET /api/garments), cached once per Save Garage version
            in workspace/cache/.
-builtin_outfits: Save Garage's 443 game outfits plus modded/tryhard/costume looks (/api/modded-looks), cached per version.
+builtin_outfits: Save Garage's 52 game outfits plus modded/tryhard/costume looks (/api/modded-looks), cached per version.
 wardrobe:  what one story save says about Lucia or Jason: owned garments, seen states, modelStates, guessStates, labels.
            Cached in workspace/cache/wardrobe.json (Lucia) and workspace/cache/wardrobe-jason.json (Jason).
 """
@@ -101,7 +101,7 @@ def modded_looks(refresh=False, e=None):
 
 
 def builtin_outfits(refresh=False, e=None, who=None, query='', group=None, limit=60):
-    """Game built-in outfits (443) + Save Garage modded/costume looks, normalized and searchable."""
+    """Game built-in outfits (52) + Save Garage modded/costume looks, normalized and searchable."""
     who_f = who.lower() if who else None
     gdata = _load_full_garments(refresh=refresh, e=e)
     mdata = (modded_looks(refresh=refresh, e=e).get('data') or {}).get('looks') or {}

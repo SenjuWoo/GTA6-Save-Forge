@@ -19,7 +19,7 @@ Start any session with `gta6forge capabilities` (returns all 7 categories + live
 
 - Search garments (5,440 total: Lucia 2,755, Jason 2,688):
   `gta6forge catalog [words] --who lucia|jason|all [--cat tops|bottoms|shoes|underwear|jewellery|piercings|hats|glasses|costume] [--colour ...] [--owned] [--nsfw] [--costume]`
-- Search 443 game outfits + modded/tryhard/costume looks:
+- Search 52 game outfits + 44 modded/tryhard/costume looks:
   `gta6forge outfits-builtin [words] [--who lucia|jason] [--group game|modded|costume]`
 - Build & preview outfit:
   `gta6forge make "<words>" --who lucia|jason [--ids id1,id2,...] [--under base|keep] [--variants N] [--name "..."] [--save]`
@@ -29,7 +29,7 @@ Start any session with `gta6forge capabilities` (returns all 7 categories + live
 - 3D Preview: `gta6forge preview [--preset <id>] [--who lucia|jason] [--kind outfit|garment|vehicle|weapon] [--key <id>]`
 - Install / Share / Capture: `install --preset <id> [--who ...] --dry-run` then `--yes`; `file <SARC000N>`; `capture --who ...`; `share --preset <id>` (`SG1-L-...` / `SG1-J-...`); `restore --yes`.
 
-## Category 2: Playermodels, NPC Swaps & 34 Body Sliders (`looks`)
+## Category 2: Playermodels, NPC Swaps & 35 Body Sliders (`looks`)
 
 - Browse 1,306 NPC looks: `gta6forge looks list [--who lucia|jason] [--category confirmed|nudist|club_beach|story|own|ambient] [--query "..."]`
   - `confirmed` (console-tested): `mandy`, `vicki`, `tal_sr` (Sexyy Red), `valentina`, `nicole`, `andrea` (Lucia); `hitman` (Niko Bellic), `drequan` (Jason).

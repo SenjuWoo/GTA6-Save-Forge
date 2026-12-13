@@ -209,7 +209,7 @@ def parse_sliders(pairs, home=None):
     for raw in pairs:
         if '=' not in str(raw):
             raise Stop(f'Slider "{raw}" must use key=value (e.g. chest-volume=0.6).',
-                       fix='Run "gta6forge looks sliders" to see all 34 slider slugs and ranges.', code='bad_args')
+                       fix='Run "gta6forge looks sliders" to see all 35 slider slugs and ranges.', code='bad_args')
         k, v = str(raw).split('=', 1)
         kl = k.strip().lower()
         vl = v.strip().lower()

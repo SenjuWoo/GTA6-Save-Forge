@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.2.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
+Version: 0.2.1 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
 
 ## Map
 
@@ -23,11 +23,15 @@ Version: 0.2.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - `gta6forge preview --only 1`: rendered HD front+back sheet on RTX 4080 SUPER in 34s (`problems: []`) after fixing grant-aware `assets3d/g/<grant>/manifest.json` boot detection.
 - `Install.ps1`: refreshed PATH launcher and installed updated `gta6-save-forge` skill to `.claude` and `.agents`.
 
+## Releases
+
+- **v0.2.0** — tag `a65daa6` (2026-12-13T01:17Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.0 (published 01:19:04Z). CI and release workflow green. `.github/workflows/release.yml` builds the assets on a clean windows-latest checkout and uploads them with `--clobber`, so published files differ from local `dist/` only by CRLF in the four launcher scripts. Published SHA256SUMS: zip `8ad147d1…a0a2`, whl `8f01f169…ae24`, tar.gz `c5b9a3a8…767b`.
+- **v0.2.1** — count corrections (35 sliders, 52 built-in game outfits + 44 modded/costume looks, README anchor) through the same tag workflow.
+
 ## Gaps
 
 - Unconfirmed `charLooks` presets, `mmChar` `PlayerPed` swaps, and `make` outfits have not been loaded on Xbox console yet (surfaced via `whatYouGet.evidence`).
-- Ready to tag/push/release `v0.2.0` on request.
 
 ## NEXT ACTION
 
-None open (v0.2.0 committed locally; push and publish GitHub release when requested).
+None open. Next release: bump `src/gta6forge/__init__.py`, add a CHANGELOG section, run `python tests/run_tests.py`, push `main`, then push the `v*` tag and let `.github/workflows/release.yml` publish.

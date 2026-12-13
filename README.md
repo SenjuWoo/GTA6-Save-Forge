@@ -14,7 +14,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Start](#start-in-3-steps) · [7 Categories](#what-it-offers-7-categories) · [Playermodels & Sliders](#playermodels-npc-swaps--34-body-sliders) · [Outfits](#make-an-outfit-from-words) · [For AI agents](#for-ai-agents) · [Commands](#commands)
+[Start](#start-in-3-steps) · [7 Categories](#what-it-offers-7-categories) · [Playermodels & Sliders](#playermodels-npc-swaps--35-body-sliders) · [Outfits](#make-an-outfit-from-words) · [For AI agents](#for-ai-agents) · [Commands](#commands)
 
 </div>
 
@@ -32,7 +32,7 @@ Run `gta6forge capabilities` at any time to see the live categorized map:
 
 | # | Category | What you get | What to expect |
 |---|---|---|---|
-| 1 | **Outfits & Wardrobe** | Lucia & Jason garments (5,440), 443+ built-in/modded looks, nudist/NSFW base layers, describe-to-outfit `make --variants N`, 3D previews, cloud/local install, `SG1-L`/`SG1-J` codes | Lucia curated & cloud install tested in game; Jason & try-on costumes clearly flagged before write |
+| 1 | **Outfits & Wardrobe** | Lucia & Jason garments (5,440), 52 built-in game outfits + 44 modded/tryhard/costume looks, nudist/NSFW base layers, describe-to-outfit `make --variants N`, 3D previews, cloud/local install, `SG1-L`/`SG1-J` codes | Lucia curated & cloud install tested in game; Jason & try-on costumes clearly flagged before write |
 | 2 | **Playermodels & Body Sliders** | 1,306 NPC swaps (`charLooks`), 35 body sliders (`chest-volume`, `butt-shape`, `muscle-*`, `weight-*`), `npcDress`, raw `mmChar` glitches & `PlayerPed` swaps | Console-confirmed NPCs (`mandy`, `vicki`, `tal_sr`, `valentina`, `hitman`, `nicole`, `andrea`, `drequan`) vs experimental flagged upfront; auto-backups before every swap; load via **Load Game** on console |
 | 3 | **Salon & Style** | Barber hair/colour/brows/lashes/beard (+ beard reset), Lucia story hairstyles & repair, parlour tattoos, manicure/pedicure nails | Uses Save Garage's clean single-row rules so hair/makeup/tattoo shops stay usable |
 | 4 | **Money, Weapons & Items** | Cash, bank (with BuckMe repair & stacks), stash, savings, pending, all 7,045 items, guns, variants, ammo, consumables, gun gear, equip-by-hash, wardrobe cleanup | Values clamp cleanly to Save Garage caps; duplicates skipped |
