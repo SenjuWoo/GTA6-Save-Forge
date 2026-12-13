@@ -66,6 +66,7 @@
   "Character looks (charLooks) only show after the save is loaded again: auto-continue keeps the appearance the session already had. Use Load Game, or quit and reload, before judging a look.",
   "Writing a look's own outfit (--parts with 'outfit') can leave saved-outfit slots unwearable and hang the wardrobe. Face, hair and body only keeps the wardrobe usable; the character's own clothes stay on.",
   "Choosing a saved outfit in game can put the character's own head back on a look that has no render cache (generated looks). Changing single clothing pieces keeps the look; so does \"looks dress\".",
+  "Generated 'people' looks (ids like ped_xxxxxxxx) swap face and hair only: they carry no body or outfit kits, so the character keeps their own body and clothes whatever --parts says.",
   "Clothes a look wrote into the worn record stay after switching looks or restoring 'own': the engine treats them as what the character wears. Dress the character in game or with \"looks dress\" to replace them.",
   "The outfit the character is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
   "While GTA VI runs on the Xbox (Quick Resume included) the cloud locks its saves. Quit the game fully before sending."
