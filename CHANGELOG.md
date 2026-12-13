@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8
+
+- **`thicc` and `thicc-belly` retuned on console:** chest volume/weight 0.7 with lift 0.6, butt weight 0.3 with shape 0.7 and muscle 0.5, hips at her own 0.2, thighs weight 0.6 / width 0.7. Above that the chest slips on some tops and a heavier butt reads as a round "apple" instead of shape. `max` still sets every slider to its own ceiling for the extreme look.
+
 ## 0.2.7
 
 - **One line per slider when `--slider` overrides a `--body` preset:** a later `--slider` still wins, but the plan and the JSON no longer list the same control twice.

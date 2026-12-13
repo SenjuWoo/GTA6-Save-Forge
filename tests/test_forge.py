@@ -252,15 +252,14 @@ class LooksAndSaveOps(Env):
 
     def test_body_presets_expand_to_sliders(self):
         thicc = looks.body_preset('thicc')
-        self.assertEqual(len(thicc), 11)
-        self.assertIn('chest-volume=1.0', thicc)
-        self.assertIn('weight-butt=1.0', thicc)
+        self.assertEqual(len(thicc), 9)
+        self.assertIn('chest-volume=0.7', thicc)
+        self.assertIn('weight-butt=0.3', thicc)
         belly = looks.body_preset('thicc-belly')
         self.assertIn('weight-belly=1.0', belly)
-        self.assertEqual(len(belly), 13)
+        self.assertEqual(len(belly), 11)
         self.assertIn('weight-belly=-1.0', looks.body_preset('slim'))
-        self.assertIn('chest-volume=0.5', looks.body_preset('thicc', 0.5))
-        self.assertIn('weight-butt=0.5', looks.body_preset('thicc', 0.5))
+        self.assertIn('chest-lift=0.3', looks.body_preset('thicc', 0.5))
         with self.assertRaises(core.Stop) as c:
             looks.body_preset('nope')
         self.assertEqual(c.exception.code, 'bad_args')

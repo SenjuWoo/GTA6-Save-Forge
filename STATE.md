@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.2.7 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
+Version: 0.2.8 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
 
 ## Map
 
