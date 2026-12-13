@@ -31,6 +31,8 @@ Version: 0.2.7 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - **v0.2.3** — tag `a650a26`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.3. `looks apply` writes face/hair/body by default (the look's own outfit can hang the wardrobe; console-verified), explicit reload note, `known-limits.json` records both. 47/47 tests, CI + release workflow green, published zip verified.
 - **v0.2.4** — tag `28ef76e`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.4. `looks apply --clean` resets to the character's own look first; generated looks warn that a saved outfit in game can put the character's own head back. 48/48 tests, CI + release workflow green, published zip verified.
 - **v0.2.5** — tag `809c58b`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.5. `looks apply --body thicc|thicc-belly|slim|max` expands named body shapes into the game's own slider kits (1.0 is the ceiling; higher values snap). 49/49 tests, CI + release workflow green, published zip verified.
+- **v0.2.6** — tag `524650b`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.6. `--body-scale 0.1..1.0` dials a named shape down until the game's clothes stop stretching (console-verified at full `thicc`: shorts sit under a maxed butt). 49/49 tests, CI + release workflow green, published zip verified.
+- **v0.2.7** — tag `89b1fc9`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.7. A `--slider` that overrides a `--body` preset is listed once; the later value still wins. 49/49 tests, CI + release workflow green, published zip verified.
 
 ## Gaps
 
