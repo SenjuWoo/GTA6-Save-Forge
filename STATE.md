@@ -28,10 +28,12 @@ Version: 0.2.3 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - **v0.2.0** — tag `a65daa6` (2026-12-13T01:17Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.0 (published 01:19:04Z). CI and release workflow green. `.github/workflows/release.yml` builds the assets on a clean windows-latest checkout and uploads them with `--clobber`, so published files differ from local `dist/` only by CRLF in the four launcher scripts. Published SHA256SUMS: zip `8ad147d1…a0a2`, whl `8f01f169…ae24`, tar.gz `c5b9a3a8…767b`.
 - **v0.2.1** — tag `2d344e6` (2026-12-13T01:33Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.1. Count corrections (35 sliders, 52 built-in game outfits + 44 modded/costume looks, README anchor) built and published by the same tag workflow. Published SHA256SUMS: zip `bd9f9c58…e1fd`, whl `4fc301b5…912d`, tar.gz `ad927931…2877`; `sha256sum -c` verified against the downloaded assets. v0.2.0 release notes were also corrected to the same numbers.
 - **v0.2.2** — tag `18fc117`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.2. `gta6forge saves` lists cloud saves by in-game name; `--saves`/`--save` accept the name or a unique fragment (manual save beats its autosave); results show the name. 47/47 tests, CI + release workflow green, published zip verified.
+- **v0.2.3** — tag `a650a26`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.3. `looks apply` writes face/hair/body by default (the look's own outfit can hang the wardrobe; console-verified), explicit reload note, `known-limits.json` records both. 47/47 tests, CI + release workflow green, published zip verified.
 
 ## Gaps
 
-- Unconfirmed `charLooks` presets, `mmChar` `PlayerPed` swaps, and `make` outfits have not been loaded on Xbox console yet (surfaced via `whatYouGet.evidence`).
+- Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass).
+- Still unconfirmed on console: nudist NPC look (`ped_5238feaf`), body sliders, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
 
 ## NEXT ACTION
 
