@@ -68,6 +68,7 @@
   "Choosing a saved outfit in game can put the character's own head back on a look that has no render cache (generated looks). Changing single clothing pieces keeps the look; so does \"looks dress\".",
   "Generated 'people' looks (ids like ped_xxxxxxxx) swap face and hair only: they carry no body or outfit kits, so the character keeps their own body and clothes whatever --parts says.",
   "At the top of the slider ranges the game's own clothing meshes stretch and clip (a maxed butt sits out of the shorts' waistband). Dial the shape down with --body-scale or change clothes in game.",
+  "Console-observed fit ceiling: chest 0.8 already slips on some tops, so 0.6-0.7 is the range where most clothes still sit right. The sliders go to 1.0; the clothes do not.",
   "Clothes a look wrote into the worn record stay after switching looks or restoring 'own': the engine treats them as what the character wears. Dress the character in game or with \"looks dress\" to replace them.",
   "The outfit the character is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
   "While GTA VI runs on the Xbox (Quick Resume included) the cloud locks its saves. Quit the game fully before sending."
