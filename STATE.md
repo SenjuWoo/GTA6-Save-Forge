@@ -35,6 +35,21 @@ Version: 0.6.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - **v0.2.7** — tag `89b1fc9`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.7. A `--slider` that overrides a `--body` preset is listed once; the later value still wins. 49/49 tests, CI + release workflow green, published zip verified.
 - **v0.2.8** — tag `1983bdc`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.8. `thicc` and `thicc-belly` retuned from console feedback: chest 0.7/0.7/0.6, butt weight 0.3 with shape 0.7, thighs 0.6/0.7, hips own, belly 1.0 in the belly variant. `max` keeps the extreme. 49/49 tests, CI + release workflow green, published zip verified.
 - **v0.2.9** — tag `fc73c66`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.9. Slider values exactly between two of the game's steps now take the higher step (`muscle-butt=0.5` -> 0.6 instead of 0.4). 50/50 tests, CI + release workflow green, published zip verified.
+- **v0.3.0** — tag `v0.3.0` on `faadc8a`: `thicc` locked to the console-tuned shape (chest 0.9/0.4/1.0/−0.2, butt 0.3/0.4/0.6, thighs 0.3/0.3/0.8).
+- **v0.3.1** — `a306ad3`: upper thighs narrowed (width/weight 0.2, muscle 0.8) for the pelvic gap; chest eased to 0.8/0.3/−0.1.
+- **v0.3.2** — `90742e2`: chest lift 0.3 (1.0 read artificial).
+- **v0.3.3** — `56a95eb`: preset records the real lift/height steps (0.2 / 0.0).
+- **v0.4.0** — folded into v0.5.0 (same tree, no separate tag): finished `thicc` (chest 1.0/0.5/0.6/−0.2, butt 0.3/0.4/0.6, hips 0.2, thighs 0.1/0.0/0.2, calves 0.2/0.2).
+- **v0.5.0** — `f7924a8`: `--fat 0..3` shifts the four mass sliders by 0.2 per level away from the tuned level 2, so a lean character still gets the big chest/butt.
+- **v0.6.0** — `1da2d74`: `looks closet --preset <id>` lists a look's own pieces; `looks dress --preset <id>` wears them; Jason accepts female looks with the same presets. All releases above: 50/50 tests, CI + release green, published zip verified.
+
+## Now (2026-12-13)
+
+- Console saves under test: `SARC0000` "Child's Play" (manual) + `SARC0015` (autosave).
+- Lucia wears the **Andrea** look (`face,hair,body`) with the `thicc` sliders at fat 2; Vicki and Mandy both tested earlier and work.
+- Lucia's own 11 saved-outfit slots were restored byte-identically after an install overwrote two of them (`e251a9c6`, `fd375f91`) — use `outfitEditor` with `allowUnwritten` + `acknowledgeUnverified` for that kind of restore; `restore --yes` only undoes the *last* send.
+- `mmChar` PlayerPed swaps are written correctly but ignored by the game on load (test 5 fail). NPC-only garments are refused (`save_npc_only`) — `looks closet` can list them, not wear them.
+- Open: the user is picking a hairstyle (96 barber styles, `salon barber --style <id> --colour <id>`), returning with one.
 
 ## Gaps
 
