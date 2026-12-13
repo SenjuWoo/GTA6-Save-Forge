@@ -197,16 +197,18 @@ BODY_PRESETS = {
     # chest volume gives length while weight-chest gives sag (so weight stays low and lift only nudges the
     # angle), butt weight 0.5 clips skirts so it stays at 0.3, and lower-thigh mass comes from muscle, not width.
     'thicc': {
-        'chest-volume': 0.8, 'weight-chest': 0.3, 'chest-lift': 0.2, 'chest-height': 0.0,
+        'chest-volume': 1.0, 'weight-chest': 0.5, 'chest-lift': 0.6, 'chest-height': -0.2,
         'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.2, 'thigh-upper-width': 0.2, 'muscle-thigh': 0.8,
+        'weight-thigh': 0.1, 'thigh-upper-width': 0.0, 'muscle-thigh': 0.2,
+        'weight-calf': 0.2, 'muscle-calf': 0.2,
     },
     'thicc-belly': {
-        'chest-volume': 0.8, 'weight-chest': 0.3, 'chest-lift': 0.2, 'chest-height': 0.0,
+        'chest-volume': 1.0, 'weight-chest': 0.5, 'chest-lift': 0.6, 'chest-height': -0.2,
         'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.2, 'thigh-upper-width': 0.2, 'muscle-thigh': 0.8,
+        'weight-thigh': 0.1, 'thigh-upper-width': 0.0, 'muscle-thigh': 0.2,
+        'weight-calf': 0.2, 'muscle-calf': 0.2,
         'weight-belly': 1.0, 'muscle-belly': 0.4,
     },
     'slim': {
@@ -218,10 +220,32 @@ BODY_PRESETS = {
 }
 
 
-def body_preset(name, scale=1.0):
+FAT_TUNED_AT = 2
+FAT_STEP = 0.2
+MASS_SLIDERS = ('weight-chest', 'weight-butt', 'weight-thigh', 'weight-calf')
+
+
+def fat_offset(fat):
+    """Fat level 0..3 -> slider offset that keeps the same read the presets have at FAT_TUNED_AT.
+
+    The game's fat scale (stats Body Shape, weight level 0..3) stacks on top of the sliders, so the same
+    numbers read thinner on a lean character and heavier on a fat one. One level is treated as one 0.2
+    slider step of mass: at weight 2 the presets are used as written, at weight 0 they gain +0.4.
+    """
+    try:
+        f = int(fat)
+    except (TypeError, ValueError):
+        return 0.0
+    f = min(3, max(0, f))
+    return round((FAT_TUNED_AT - f) * FAT_STEP, 1)
+
+
+def body_preset(name, scale=1.0, fat=None):
     """Named body shape -> ['slug=value', ...]; 'max' is every slider at its own ceiling.
 
     `scale` multiplies every value (0.1..1.0) so the same shape can be dialled down to where clothes still fit.
+    `fat` is the character's fat level (0..3): the mass sliders shift so a lean character still gets the
+    bigger chest/butt the shape promises.
     """
     key = str(name or '').strip().lower()
     try:
@@ -235,7 +259,14 @@ def body_preset(name, scale=1.0):
     if not shape:
         raise Stop(f'Unknown body shape "{name}".',
                    fix='Use one of: ' + ', '.join(sorted(list(BODY_PRESETS) + ['max'])) + '.', code='bad_args')
-    return [f'{s}={round(v * k, 1)}' for s, v in shape.items()]
+    off = fat_offset(fat) if fat is not None else 0.0
+    out = []
+    for s, v in shape.items():
+        val = v * k
+        if off and s in MASS_SLIDERS:
+            val = min(1.0, max(-1.0, val + off))
+        out.append(f'{s}={round(val, 1)}')
+    return out
 
 
 def sliders_catalog(home=None):

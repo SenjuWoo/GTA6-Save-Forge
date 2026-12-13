@@ -416,11 +416,12 @@ def cmd_looks(a):
         parts = [p.strip() for p in a.parts.split(',') if p.strip()] if getattr(a, 'parts', None) else None
         if parts and 'all' in parts:
             parts = list(looks.PARTS)
-        sliders, sl_sum = looks.parse_sliders((looks.body_preset(a.body, getattr(a, 'body_scale', 1.0)) if getattr(a, 'body', None) else []) + (a.slider or []))
+        sliders, sl_sum = looks.parse_sliders((looks.body_preset(a.body, getattr(a, 'body_scale', 1.0), getattr(a, 'fat', None)) if getattr(a, 'body', None) else []) + (a.slider or []))
         edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders)
         changes = []
         if getattr(a, 'body', None):
-            changes.append(f'Body shape "{a.body}" at {getattr(a, "body_scale", 1.0):.2g} scale ({len(sl_sum)} sliders)')
+            fat_note = f', fat level {a.fat} -> {looks.fat_offset(a.fat):+g} mass' if getattr(a, 'fat', None) is not None else ''
+            changes.append(f'Body shape "{a.body}" at {getattr(a, "body_scale", 1.0):.2g} scale{fat_note} ({len(sl_sum)} sliders)')
         if a.preset:
             changes.append(f'Swap {who.title()} look -> preset "{a.preset}" (parts: {", ".join(parts or looks.PARTS_DEFAULT)})')
         if sl_sum:

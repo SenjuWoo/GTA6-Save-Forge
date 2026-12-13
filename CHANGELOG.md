@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- **`--fat 0..3`:** the game's fat scale stacks on top of the sliders, so a shape tuned on a heavy character reads thin on a lean one. `--fat` shifts the four mass sliders (`weight-chest`, `weight-butt`, `weight-thigh`, `weight-calf`) by 0.2 per level away from the level the presets were tuned at (2), so `gta6forge looks apply --body thicc --fat 0` still gives a big chest and butt on a lean character.
+- Lucia's fat level is the stats Body Shape weight (0 Lean … 3), stored as `$0x98a91935 = 4 × strength + weight`; weight 2 = `$0x98a91935` 6–7 with strength 1.
+- Presets unchanged at fat 2; `muscle-calf` corrected to 0.2 (0.3 is not a step the slider has).
+
+## 0.4.0
+
+- **`thicc` is now the finished console shape:** chest volume 1.0, weight 0.5, lift 0.6, height −0.2; butt weight 0.3, shape 0.4, muscle 0.6; hips 0.2; thighs weight 0.1, upper width 0.0, muscle 0.2; calves weight 0.2, muscle 0.3. `thicc-belly` adds belly 1.0/0.4 on top.
+- The preset now covers 13 sliders (15 with the belly), including the two calf controls that were previously left at her own values.
+- Slider values are absolute positions, not offsets — her own weight-thigh is 0.4, so 0.1 is thinner than default. Only the game's fat scale stacks on top.
+
 ## 0.3.3
 
 - **Preset records the steps the game actually has:** chest lift 0.2 and height 0.0. Both controls move in 0.2 steps, so the requested 0.3 and −0.1 snapped to those values on the console; the preset now says what lands.

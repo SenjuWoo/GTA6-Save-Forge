@@ -164,6 +164,10 @@ def build_parser():
                                   '1.0 is the game\'s own ceiling, higher values snap to it)')
     p.add_argument('--body-scale', type=float, default=1.0,
                    help='dial the body shape down, 0.1..1.0 (default 1.0 = full preset; lower it until clothes fit)')
+    p.add_argument('--fat', type=int, choices=[0, 1, 2, 3], default=None,
+                   help='the character\'s fat level (stats Body Shape weight, 0 lean .. 3 heavy): the shape\'s '
+                        'mass sliders shift so a lean character still gets the bigger chest/butt '
+                        '(presets are tuned at level 2)')
     _add_target_flags(p)
 
     p = lsub.add_parser('restore', help='restore original look from workspace/look-backups (or preset=own)')
