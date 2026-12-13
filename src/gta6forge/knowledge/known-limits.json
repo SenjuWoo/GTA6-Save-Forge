@@ -93,6 +93,7 @@
  "playermodel_notes": [
   "Community 'play as' NPC saves (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic) keep PlayerPed as player_lucia/player_jason and swap the look records + worn cache via Save Garage's charLooks.",
   "Direct PlayerPed swaps via mmChar (cs_vicki, cs_valentina, cs_andy, cs_bret_vogel, or any 8-hex ped hash) are experimental and untested on consoles; the game may ignore or revert PlayerPed.",
+ "Console result (Xbox, cs_vicki, 13 Dec): the swap is written correctly (PED model 0x13ee48c8 in both the local and cloud save) but the game ignores it on load — Lucia loads as herself, and the cloud save keeps the hash, so the game is not rewriting it. Use 'looks apply --preset vicki' (charLooks face/hair) instead: community look swaps are the confirmed route.",
   "On console, load a playermodel-swapped save manually from Load Game (a plain Continue/auto-resume can load the unswapped character state).",
   "Use 'gta6forge looks dress' (npcDress) to dress an active NPC look without stripping its head/skin look pieces.",
   "Before any charLooks swap, gta6forge automatically saves a restore backup under workspace/look-backups/ so 'looks restore' can put the exact original look back."
