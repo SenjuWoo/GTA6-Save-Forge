@@ -16,7 +16,7 @@ def _add_target_flags(p):
     p.add_argument('--file', help='local decrypted save file (SARC000N); writes <file>-edited or --out')
     p.add_argument('--out', help='output file path when using --file')
     p.add_argument('--cloud', action='store_true', help='apply to Xbox cloud saves (downloads, patches, confirms upload)')
-    p.add_argument('--saves', help='only these cloud saves, e.g. SARC0002,SARC0015')
+    p.add_argument('--saves', help='only these cloud saves: slot (SARC0002) or in-game name ("Child\'s Play")')
     p.add_argument('--dry-run', action='store_true', help='preview What You Get / What to Expect without writing or sending')
     p.add_argument('--yes', action='store_true', help='send to Xbox cloud without asking')
     p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on Xbox (default 15)')
@@ -25,7 +25,7 @@ def _add_target_flags(p):
 def _add_read_flags(p):
     p.add_argument('--file', help='local decrypted save file (default: newest Save Garage local copy)')
     p.add_argument('--cloud', action='store_true', help='read from Xbox cloud saves instead of local file')
-    p.add_argument('--save', help='cloud save slot name, e.g. SARC0002 (default: newest)')
+    p.add_argument('--save', help='cloud save by slot (SARC0002) or in-game name ("Child\'s Play") (default: newest)')
 
 
 def build_parser():
@@ -54,13 +54,14 @@ def build_parser():
     p.add_argument('--live', action='store_true', help='query live item/garment/outfit counts from Save Garage engine')
     p = add('plan', 'route a plain-English request to the right command across all 7 categories', 'plan', cat='power')
     p.add_argument('request', nargs='+')
+    add('saves', 'list your Xbox cloud saves with in-game names, slot, progress and save time', 'saves', cat='power')
 
     # ---- Category 1: Outfits & Wardrobe
     p = add('install', 'Xbox cloud: put a preset into Lucia or Jason saved outfits and upload', 'install', cat='outfits')
     p.add_argument('--preset', help='preset id or .json path (default: your default preset, lucia-curated)')
     p.add_argument('--who', choices=['lucia', 'jason'], help='target character (defaults to preset character)')
     p.add_argument('--only', help='only these outfit numbers, e.g. 1,3,7')
-    p.add_argument('--saves', help='only these saves, e.g. SARC0002,SARC0015')
+    p.add_argument('--saves', help='only these saves: slot (SARC0002) or in-game name ("Child\'s Play"), comma-separated')
     p.add_argument('--dry-run', action='store_true', help='check and show the plan, write and send nothing')
     p.add_argument('--yes', action='store_true', help='send without asking')
     p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on Xbox (default 15)')

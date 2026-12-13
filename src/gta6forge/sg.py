@@ -180,6 +180,67 @@ def slot_name(file):
     return file.rsplit('SAVEDATA', 1)[-1]          # sdimg_SAVEDATASARC0002 -> SARC0002
 
 
+def save_title(name, saves):
+    """The in-game name Save Garage reports for a cloud save slot ("Child's Play"), or ''."""
+    return str(((saves or {}).get(name) or {}).get('title') or '')
+
+
+def save_label(name, saves):
+    t = save_title(name, saves)
+    return f'{name} "{t}"' if t else name
+
+
+def _title_key(text):
+    s = re.sub(r'\(\s*autosave\s*\)', ' ', str(text or ''), flags=re.I)
+    s = s.replace("'", '').replace('\u2019', '')
+    return re.sub(r'[^0-9a-z]+', ' ', s.casefold()).strip()
+
+
+def _is_autosave(name, saves):
+    return 'autosave' in save_title(name, saves).casefold()
+
+
+def resolve_saves(want, slots, saves):
+    """Turn a --saves value into slot names. Accepts slot names (SARC0003), in-game names ("Child's Play",
+    "childs play") or a unique part of a name. A manual save beats its own autosave when both match."""
+    names = [slot_name(sl['file']) for sl in slots]
+    if not want:
+        return set(names)
+    out = set()
+    for tok in [t.strip() for t in str(want).split(',') if t.strip()]:
+        low = tok.casefold()
+        exact_slot = [n for n in names if n.casefold() == low]
+        if exact_slot:
+            out.update(exact_slot)
+            continue
+        exact_title = [n for n in names if save_title(n, saves).casefold() == low]
+        if exact_title:
+            out.update(exact_title)
+            continue
+        key = _title_key(tok)
+        norm = [n for n in names if key and _title_key(save_title(n, saves)) == key]
+        if norm:
+            manual = [n for n in norm if not _is_autosave(n, saves)]
+            out.update(manual or norm)
+            continue
+        frag = [n for n in names if key and key in _title_key(save_title(n, saves))]
+        if len(frag) == 1:
+            out.update(frag)
+            continue
+        manual = [n for n in frag if not _is_autosave(n, saves)]
+        if len(manual) == 1:
+            out.update(manual)
+            continue
+        if frag:
+            raise Stop(f'Save "{tok}" matches several cloud saves: ' + ', '.join(save_label(n, saves) for n in frag) + '.',
+                       fix='Use the slot name (SARC000N) or more of the in-game name. Run "gta6forge saves" to list them.',
+                       code='ambiguous_save')
+        raise Stop(f'No cloud save matches "{tok}".',
+                   fix='Saves: ' + ', '.join(save_label(n, saves) for n in names) + '. Run "gta6forge saves" to list them.',
+                   code='no_save')
+    return out
+
+
 def xbox_open(e):
     """Sign in through the Xbox app, download every GTA VI cloud save and open them -> (selectionId, slots, saves)."""
     st = e.state().get('xboxCloud') or {}

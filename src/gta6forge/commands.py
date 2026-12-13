@@ -161,7 +161,7 @@ def _install_once(a, outs, lim, results, confirm, who='lucia'):
     results = []
     with sg.Engine() as e:
         sel, slots, saves = sg.xbox_open(e)
-        want = {x.strip().upper() for x in a.saves.split(',')} if a.saves else None
+        want = sg.resolve_saves(a.saves, slots, saves)
         newest = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
         changed = []
         for sl in slots:
@@ -235,10 +235,13 @@ def cmd_capture(a):
     who = (getattr(a, 'who', None) or 'lucia').lower()
     with sg.Engine() as e:
         sel, slots, saves = sg.xbox_open(e)
-        pick = a.save.upper() if a.save else max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+        if a.save:
+            pick = sorted(sg.resolve_saves(a.save, slots, saves))[0]
+        else:
+            pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
         sl = next((x for x in slots if sg.slot_name(x['file']) == pick), None)
         if not sl:
-            raise Stop(f'No cloud save {pick}.', fix=f'Saves: {", ".join(saves)}', code='no_save')
+            raise Stop(f'No cloud save {pick}.', fix=f'Saves: {", ".join(sg.save_label(n, saves) for n in saves)}', code='no_save')
         c = sg.character_outfits(e, sl['file'], who=who)
         catalog.save_snapshot(catalog.snapshot(c, pick, who=who), who=who)
     outs = []
@@ -254,7 +257,27 @@ def cmd_capture(a):
     p['outfits'] = outs[:10]
     path = presets.save_user(p)
     return {'ok': True, 'character': who, 'preset': str(path), 'outfits': len(p['outfits']),
-            'lines': [f'Wrote {len(p["outfits"])} {who.title()} outfits from {pick} to {path}']}
+            'lines': [f'Wrote {len(p["outfits"])} {who.title()} outfits from {sg.save_label(pick, saves)} to {path}']}
+
+
+def cmd_saves(a):
+    """List the Xbox cloud saves the way the game shows them: in-game name, slot, progress and save time."""
+    with sg.Engine() as e:
+        sel, slots, saves = sg.xbox_open(e)
+    rows = []
+    for sl in slots:
+        name = sg.slot_name(sl['file'])
+        info = saves.get(name) or {}
+        rows.append({'slot': name, 'title': info.get('title'), 'percent': info.get('percent'),
+                     'savedAt': info.get('savedAt'), 'autosave': sg._is_autosave(name, saves)})
+    rows.sort(key=lambda r: str(r.get('savedAt') or ''), reverse=True)
+    lines = [f'{len(rows)} Xbox cloud saves (newest first):']
+    for i, r in enumerate(rows):
+        mark = ' <- newest' if i == 0 else ''
+        lines.append(f'  {r["slot"]:<10} "{r["title"]}"  {r["percent"]}%  saved {str(r["savedAt"])[:16]}'
+                     + ('  [autosave]' if r['autosave'] else '') + mark)
+    lines.append('Pick one with --saves by in-game name or slot, e.g. --saves "Child\'s Play" or --saves SARC0003.')
+    return {'ok': True, 'saves': rows, 'lines': lines}
 
 
 def cmd_share(a):

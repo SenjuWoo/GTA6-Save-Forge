@@ -166,17 +166,18 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
     if cloud:
         with sg.Engine() as e:
             sel, slots, cloud_saves = sg.xbox_open(e)
-            want = {x.strip().upper() for x in saves.split(',')} if saves else None
+            want = sg.resolve_saves(saves, slots, cloud_saves)
             changed = []
             for sl in slots:
                 file, name = sl['file'], sg.slot_name(sl['file'])
+                label = sg.save_label(name, cloud_saves)
                 if want and name not in want:
                     continue
                 st = e.state()
                 edit = edit_or_fn(e, file, st) if callable(edit_or_fn) else edit_or_fn
                 preview_edit = preview_edit or edit
                 if not edit:
-                    results.append({'save': name, 'result': 'no change'})
+                    results.append({'save': name, 'label': label, 'result': 'no change'})
                     continue
                 if pre_hook and not dry_run:
                     pre_hook(e, file, name)
@@ -184,9 +185,9 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
                     patch_body = dict(edit, slot=file, selectionId=sel)
                     job = e.job('/api/patch', patch_body, f'Patching {name}')
                     changed.append(name)
-                    results.append({'save': name, 'result': 'patched', 'log': job.get('log') or []})
+                    results.append({'save': name, 'label': label, 'result': 'patched', 'log': job.get('log') or []})
                 else:
-                    results.append({'save': name, 'result': 'would patch', 'edit': edit})
+                    results.append({'save': name, 'label': label, 'result': 'would patch', 'edit': edit})
             if not dry_run and changed:
                 if not yes:
                     for ln in _format_what_you_get(category, target_desc, changes, evidence, expect, b_note, preview_edit, False):
@@ -250,7 +251,7 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
     }
     lines = _format_what_you_get(category, target_desc, changes, evidence, expect, b_note, preview_edit, dry_run)
     for r in results:
-        lines.append(f'Result ({r["save"]}): {r["result"]}' + (f' -> {r["out"]}' if r.get('out') else ''))
+        lines.append(f'Result ({r.get("label") or r["save"]}): {r["result"]}' + (f' -> {r["out"]}' if r.get('out') else ''))
     return {'ok': True, 'category': category, 'target': target_desc, 'dryRun': dry_run,
             'whatYouGet': what_you_get, 'results': results, 'lines': lines}
 
@@ -305,12 +306,15 @@ def cmd_inspect(a):
     with sg.Engine() as e:
         if mode == 'cloud':
             sel, slots, saves = sg.xbox_open(e)
-            pick = a.save.upper() if getattr(a, 'save', None) else max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+            if getattr(a, 'save', None):
+                pick = sorted(sg.resolve_saves(a.save, slots, saves))[0]
+            else:
+                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
             sl = next((x for x in slots if sg.slot_name(x['file']) == pick), None)
             if not sl:
                 raise Stop(f'No cloud save {pick}.', code='no_save')
             data = sg.inspect_save(e, sl['file'], sections)
-            target = f'Xbox cloud {pick}'
+            target = f'Xbox cloud {sg.save_label(pick, saves)}'
         else:
             sel, file = sg.open_local(e, src)
             try:

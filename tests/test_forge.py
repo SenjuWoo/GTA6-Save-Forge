@@ -373,6 +373,43 @@ class Cli(Env):
         self.assertEqual((code, d['code']), (2, 'no_save_garage'))
 
 
+class Saves(unittest.TestCase):
+    slots = [{'file': 'sdimg_SAVEDATASARC0003'}, {'file': 'sdimg_SAVEDATASARC0015'},
+             {'file': 'sdimg_SAVEDATASARC0002'}, {'file': 'sdimg_SAVEDATASARC0001'}]
+    saves = {
+        'SARC0003': {'title': "Child's Play", 'savedAt': '2026-12-13T02:05:23+00:00'},
+        'SARC0015': {'title': "(Autosave) Child's Play", 'savedAt': '2026-12-13T02:03:26+00:00'},
+        'SARC0002': {'title': 'Fresh Evidence', 'savedAt': '2026-12-11T06:36:05+00:00'},
+        'SARC0001': {'title': 'Fresh Evidence', 'savedAt': '2026-12-11T06:24:36+00:00'},
+    }
+
+    def test_slot_names_still_work(self):
+        self.assertEqual(sg.resolve_saves('SARC0002', self.slots, self.saves), {'SARC0002'})
+        self.assertEqual(sg.resolve_saves('sarc0002', self.slots, self.saves), {'SARC0002'})
+
+    def test_in_game_name_beats_its_own_autosave(self):
+        self.assertEqual(sg.resolve_saves("Child's Play", self.slots, self.saves), {'SARC0003'})
+        self.assertEqual(sg.resolve_saves('childs play', self.slots, self.saves), {'SARC0003'})
+        self.assertEqual(sg.resolve_saves('child', self.slots, self.saves), {'SARC0003'})
+
+    def test_lists_and_all(self):
+        self.assertEqual(sg.resolve_saves('child, SARC0002', self.slots, self.saves), {'SARC0003', 'SARC0002'})
+        self.assertEqual(sg.resolve_saves(None, self.slots, self.saves),
+                         {'SARC0003', 'SARC0015', 'SARC0002', 'SARC0001'})
+
+    def test_unknown_and_ambiguous(self):
+        with self.assertRaises(core.Stop) as e:
+            sg.resolve_saves('nope', self.slots, self.saves)
+        self.assertEqual(e.exception.code, 'no_save')
+        with self.assertRaises(core.Stop) as e:
+            sg.resolve_saves('fresh', self.slots, self.saves)
+        self.assertEqual(e.exception.code, 'ambiguous_save')
+
+    def test_labels(self):
+        self.assertEqual(sg.save_label('SARC0003', self.saves), 'SARC0003 "Child\'s Play"')
+        self.assertEqual(sg.save_label('SARC9999', self.saves), 'SARC9999')
+
+
 class Release(unittest.TestCase):
     def test_version_mirrors(self):
         ch = (ROOT / 'CHANGELOG.md').read_text('utf-8')

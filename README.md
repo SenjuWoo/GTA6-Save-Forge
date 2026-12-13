@@ -157,7 +157,7 @@ Install the skill for Claude Code and other agents with `Install.ps1`; see [skil
 | **Money, Weapons & Items** | `money inspect\|set`, `weapons inspect\|add\|gear`, `items search\|code\|add\|remove-clothing\|remove-cosmetics\|equip\|repair` |
 | **Garage & Vehicles** | `garage inspect\|mods\|partswap\|presets\|share\|import\|edit` |
 | **World, Physique & Teleport** | `world inspect\|set`, `teleport list\|ground\|go` |
-| **Completion & Power Tools** | `capabilities`, `inspect`, `completion inspect\|export\|apply`, `raw browse\|patch`, `patch`, `api`, `restore`, `doctor`, `guide`, `plan` |
+| **Completion & Power Tools** | `capabilities`, `saves`, `inspect`, `completion inspect\|export\|apply`, `raw browse\|patch`, `patch`, `api`, `restore`, `doctor`, `guide`, `plan` |
 
 ## Where things go
 

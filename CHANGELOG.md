@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- **Saves are selectable by their in-game name.** New `gta6forge saves` lists your Xbox cloud saves the way the game shows them (in-game name, slot, progress, save time). `--saves` / `--save` accept the name (`"Child's Play"`, case and punctuation tolerant, unique fragment allowed) or the slot, and a manual save wins over its own autosave.
+- **Results show the in-game name next to the slot** (`SARC0003 (Child's Play): patched`).
+
 ## 0.2.1
 
 - **Corrected the outfit and slider counts everywhere they are shown:** 35 body sliders (Save Garage `bodysliders.json`) and 52 built-in game outfits (32 Lucia, 20 Jason) plus 44 modded/tryhard/costume looks. The 0.2.0 notes said 34 sliders and 443 outfits.
