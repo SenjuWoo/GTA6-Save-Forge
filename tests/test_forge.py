@@ -221,6 +221,11 @@ class LooksAndSaveOps(Env):
                                           sliders={'e52a2d00': 'f944e496'})
         self.assertTrue(edit['charLooks']['experimental'])
         self.assertTrue(edit['charLooks']['lucia']['ownSkin'])
+        # default parts keep the character's own clothes: the look's outfit can leave saved-outfit slots unwearable
+        self.assertEqual(looks.build_charlooks_edit('lucia', preset='mandy')['charLooks']['lucia']['parts'],
+                         ['face', 'hair', 'body'])
+        self.assertEqual(looks.build_charlooks_edit('lucia', preset='mandy', parts=list(looks.PARTS))['charLooks']['lucia']['parts'],
+                         ['face', 'hair', 'body', 'outfit'])
         bp = looks.save_look_backup('SARC0001', 'lucia', {'records': {'3db5f65a': []}, 'size': 1234})
         self.assertTrue(bp.is_file())
         loaded, _ = looks.load_look_backup('lucia')

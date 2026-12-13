@@ -63,6 +63,8 @@
  "game_behaviour": [
   "Equipping glasses, hats or other accessories from the gameplay menu can bring trousers back over an outfit without them. Re-select the saved outfit to fix it; nothing in the save can stop it.",
   "Masks and helmets may come off when an outfit is chosen from the wardrobe. Putting the outfit in a car trunk and changing from the trunk keeps them on.",
+  "Character looks (charLooks) only show after the save is loaded again: auto-continue keeps the appearance the session already had. Use Load Game, or quit and reload, before judging a look.",
+  "Writing a look's own outfit (--parts with 'outfit') can leave saved-outfit slots unwearable and hang the wardrobe. Face, hair and body only keeps the wardrobe usable; the character's own clothes stay on.",
   "The outfit the character is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
   "While GTA VI runs on the Xbox (Quick Resume included) the cloud locks its saves. Quit the game fully before sending."
  ],

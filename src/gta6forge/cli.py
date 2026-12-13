@@ -153,7 +153,8 @@ def build_parser():
     p = lsub.add_parser('apply', help='swap playermodel look (charLooks) and/or apply body sliders (auto-backups original)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--preset', help='NPC look id (e.g. mandy, vicki, tal_sr, valentina, hitman, ped_5238feaf)')
-    p.add_argument('--parts', help='comma-separated parts: face,hair,body,outfit (default: all)')
+    p.add_argument('--parts', help='comma-separated parts: face,hair,body,outfit or "all" (default: face,hair,body; '
+                                   'the look\'s outfit can leave saved-outfit slots unwearable)')
     p.add_argument('--own-skin', action='store_true', help='keep character\'s own skin overlay on NPC look')
     p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable), e.g. --slider chest-volume=0.6')
     _add_target_flags(p)

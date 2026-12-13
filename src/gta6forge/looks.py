@@ -19,6 +19,7 @@ from . import presets, sg
 
 WHO = ('lucia', 'jason')
 PARTS = ('face', 'hair', 'body', 'outfit')
+PARTS_DEFAULT = ('face', 'hair', 'body')   # the look's own outfit can leave saved-outfit slots unwearable
 LOOK_CATEGORIES = ('confirmed', 'nudist', 'club_beach', 'story', 'own', 'ambient')
 NUDIST_RX = re.compile(r'\bnudist\b|\bnaked\b|\bnude\b', re.I)
 CLUB_BEACH_RX = re.compile(
@@ -289,12 +290,12 @@ def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=N
     entry = {}
     if preset:
         entry['preset'] = preset
-        if parts:
-            bad = [p for p in parts if p not in PARTS]
-            if bad:
-                raise Stop(f'Unknown look part(s): {", ".join(bad)}.',
-                           fix=f'Valid parts: {", ".join(PARTS)}.', code='bad_args')
-            entry['parts'] = list(parts)
+        chosen = list(parts) if parts else list(PARTS_DEFAULT)
+        bad = [p for p in chosen if p not in PARTS]
+        if bad:
+            raise Stop(f'Unknown look part(s): {", ".join(bad)}.',
+                       fix=f'Valid parts: {", ".join(PARTS)} or "all".', code='bad_args')
+        entry['parts'] = chosen
         if own_skin:
             entry['ownSkin'] = True
     if sliders:

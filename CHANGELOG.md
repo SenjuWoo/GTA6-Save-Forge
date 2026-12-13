@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- **`looks apply` keeps the character's clothes by default:** it writes face, hair and body only. `--parts all` (or `--parts face,hair,body,outfit`) still writes the look's own outfit, and the What-You-Get block warns that it can leave saved-outfit slots unwearable. Console-verified on Xbox: with the outfit part the wardrobe soft-locked; with face/hair/body the wardrobe stayed usable and every Lucia garment could be worn on the look.
+- **Reload note is explicit:** a look only shows after the save is loaded again — auto-continue keeps the previous appearance. The expectation block says so and `known-limits.json` records it.
+
 ## 0.2.2
 
 - **Saves are selectable by their in-game name.** New `gta6forge saves` lists your Xbox cloud saves the way the game shows them (in-game name, slot, progress, save time). `--saves` / `--save` accept the name (`"Child's Play"`, case and punctuation tolerant, unique fragment allowed) or the slot, and a manual save wins over its own autosave.

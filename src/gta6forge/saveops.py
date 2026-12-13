@@ -406,19 +406,23 @@ def cmd_looks(a):
     if act == 'apply':
         who = (a.who or 'lucia').lower()
         parts = [p.strip() for p in a.parts.split(',') if p.strip()] if getattr(a, 'parts', None) else None
+        if parts and 'all' in parts:
+            parts = list(looks.PARTS)
         sliders, sl_sum = looks.parse_sliders(a.slider or [])
         edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders)
         changes = []
         if a.preset:
-            changes.append(f'Swap {who.title()} look -> preset "{a.preset}"' + (f' (parts: {", ".join(parts)})' if parts else ' (all parts)'))
+            changes.append(f'Swap {who.title()} look -> preset "{a.preset}" (parts: {", ".join(parts or looks.PARTS_DEFAULT)})')
         if sl_sum:
             changes.append('Body sliders: ' + ', '.join(f'{x["slug"]}={x["value"]}' for x in sl_sum))
         ev = 'experimental-confirmed' if a.preset in ('mandy', 'vicki', 'tal_sr', 'valentina', 'hitman', 'nicole', 'andrea', 'drequan') else 'experimental-untested'
         expect = [
             'Community Mandy/Vicki/Sexyy Red/Valentina/Niko/Nicole/Andrea/Dre\'Quan looks keep PlayerPed intact and work on PS5/Xbox.',
-            'Load the edited save manually from Load Game in GTA VI (Continue may show the previous look).',
+            'RELOAD the save to see the look: Load Game, or quit and reload. Auto-continue keeps the previous appearance.',
             'Use "gta6forge looks dress" to wear clothes over an active NPC look without stripping look pieces.',
         ]
+        if a.preset and 'outfit' in (parts or looks.PARTS_DEFAULT):
+            expect.append('The look\'s own outfit can leave saved-outfit slots unwearable; drop "outfit" from --parts to keep the character\'s clothes.')
         res = apply_patch(
             edit, file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes,
             wait=a.wait, category='playermodels', summary=changes, evidence=ev, expect=expect,
