@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+
+- **One line per slider when `--slider` overrides a `--body` preset:** a later `--slider` still wins, but the plan and the JSON no longer list the same control twice.
+
 ## 0.2.6
 
 - **`--body-scale 0.1..1.0`:** dials a named body shape down without hand-listing sliders. `--body thicc --body-scale 0.7` gives the same shape at 70%, which is where the game's own clothes stop stretching: at full `thicc` the shorts' waistband sits under a maxed butt and the denim pulls.

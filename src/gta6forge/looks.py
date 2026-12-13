@@ -283,7 +283,11 @@ def parse_sliders(pairs, home=None):
         chosen[s['id']] = best['kit']
         summary.append({'id': s['id'], 'slug': s['slug'], 'name': s['name'], 'requested': num,
                         'value': best['value'], 'kit': best['kit']})
-    return chosen, summary
+    # a later --slider overrides an earlier one for the same control: keep one line per slider
+    dedup = {}
+    for item in summary:
+        dedup[item['id']] = item
+    return chosen, list(dedup.values())
 
 
 # ------------------------------------------------------------------ look backups & edit builders
