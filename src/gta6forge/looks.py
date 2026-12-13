@@ -395,6 +395,44 @@ def build_restore_edit(who, backup=None):
     return {'charLooks': {'experimental': True, who: {'preset': 'own'}}}
 
 
+def closet(preset, who='lucia', part='outfit'):
+    """A look's own pieces (outfit/body/face/hair) as [{'id','state','name'}, ...].
+
+    The swapped NPC's clothes are kits in the look record; 'looks dress' wears them on the character,
+    which is the only way to get NPC-only garments that the stores and the wardrobe never list.
+    """
+    key = (str(who or 'lucia').lower(), str(preset or '').strip().lower())
+    home = sg.find_home()
+    eng_dir = str(home / 'engine')
+    added = eng_dir not in sys.path
+    if added:
+        sys.path.insert(0, eng_dir)
+    try:
+        cl = importlib.import_module('charlooks')
+        presets = cl._presets()
+        rec = presets.get(key) or presets.get((('jason' if key[0] == 'lucia' else 'lucia'), key[1]))
+        if not rec:
+            raise Stop(f'Unknown look "{preset}" for {key[0]}.',
+                       fix='Use "gta6forge looks list" to see the look ids.', code='bad_args')
+        try:
+            import garmentnames as G
+        except Exception:
+            G = None
+        out = []
+        for gid, st in (rec.get(part) or []):
+            label = ''
+            if G is not None:
+                try:
+                    label = G.label(gid) or ''
+                except Exception:
+                    label = ''
+            out.append({'id': gid, 'state': st, 'name': label or ''})
+        return out
+    finally:
+        if added and eng_dir in sys.path:
+            sys.path.remove(eng_dir)
+
+
 def build_npcdress_edit(who, kits):
     who = (who or 'lucia').lower()
     if who not in WHO:

@@ -175,9 +175,15 @@ def build_parser():
     p.add_argument('--backup', help='optional path to specific backup .json')
     _add_target_flags(p)
 
+    p = lsub.add_parser('closet', help="list a look's own clothes (NPC-only garments the stores never sell)")
+    p.add_argument('--preset', required=True, help='look id, e.g. vicki, mandy, ped_5238feaf')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--part', choices=['outfit', 'body', 'face', 'hair'], default='outfit')
+
     p = lsub.add_parser('dress', help='dress an active NPC look directly (npcDress)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
-    p.add_argument('--ids', required=True, help='garment ids (id or id:state, comma-separated)')
+    p.add_argument('--ids', help='garment ids (id or id:state, comma-separated)')
+    p.add_argument('--preset', help="wear all of a look's own clothes (see 'looks closet') instead of --ids")
     _add_target_flags(p)
 
     p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')

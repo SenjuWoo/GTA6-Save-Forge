@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- **`looks closet --preset vicki`:** lists a look's own pieces (outfit, body, face, hair) as kit ids, so the clothes a swapped NPC wears can be read out of her record even when they never appear in the wardrobe or the stores.
+- **`looks dress --preset vicki`:** wears all of a look's own outfit pieces on the character (npcDress), no ids needed. `--ids` still works for a subset.
+- NPC-only garments have no wardrobe name — `looks closet` says so instead of pretending; the ids are what the engine takes.
+- **Jason works with female looks and the same body presets:** `looks apply --who jason --preset vicki --parts face,hair,body --body thicc --fat 2` writes Jason's look records with the sliders, same as Lucia.
+- Face and body skin are separate kits: `--parts face,hair` gives an NPC head on the character's own body skin (mismatched body); include `body` to carry the look's skin.
+
 ## 0.5.0
 
 - **`--fat 0..3`:** the game's fat scale stacks on top of the sliders, so a shape tuned on a heavy character reads thin on a lean one. `--fat` shifts the four mass sliders (`weight-chest`, `weight-butt`, `weight-thigh`, `weight-calf`) by 0.2 per level away from the level the presets were tuned at (2), so `gta6forge looks apply --body thicc --fat 0` still gives a big chest and butt on a lean character.

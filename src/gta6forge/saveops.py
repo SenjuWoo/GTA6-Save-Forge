@@ -461,10 +461,30 @@ def cmd_looks(a):
             expect=['Restores look records and worn cache back to the character\'s own look.'],
         )
 
+    if act == 'closet':
+        who = (a.who or 'lucia').lower()
+        items = looks.closet(a.preset, who=who, part=a.part)
+        ids = ','.join(f"{x['id']}:{x['state']}" for x in items)
+        lines = [f'{len(items)} {a.part} piece(s) on look "{a.preset}" ({who})']
+        lines += [f"  {x['id']}  {x['name'] or '(NPC-only piece, no wardrobe name)'}" for x in items]
+        if items and a.part == 'outfit':
+            lines.append('')
+            lines.append('Wear them on the swapped character (works when the look hides them from the wardrobe):')
+            lines.append(f'  gta6forge looks dress --who {who} --preset {a.preset} --cloud --saves <slot> --yes')
+            lines.append(f'  # or a subset: --ids {ids}')
+        return {'ok': True, 'preset': a.preset, 'who': who, 'part': a.part, 'items': items,
+                'dressIds': ids, 'lines': lines}
+
     if act == 'dress':
         who = (a.who or 'lucia').lower()
         kits = []
-        for tok in (a.ids or '').split(','):
+        preset = getattr(a, 'preset', None)
+        ids = a.ids
+        if preset and not ids:
+            ids = ','.join(f"{x['id']}:{x['state']}" for x in looks.closet(preset, who=who, part='outfit'))
+        if not ids:
+            raise Stop('dress needs --ids or --preset.', fix="Try 'gta6forge looks closet --preset vicki'.", code='bad_args')
+        for tok in (ids or '').split(','):
             tok = tok.strip()
             if not tok:
                 continue
