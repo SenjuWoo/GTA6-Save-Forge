@@ -26,7 +26,7 @@ Version: 0.2.1 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 ## Releases
 
 - **v0.2.0** — tag `a65daa6` (2026-12-13T01:17Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.0 (published 01:19:04Z). CI and release workflow green. `.github/workflows/release.yml` builds the assets on a clean windows-latest checkout and uploads them with `--clobber`, so published files differ from local `dist/` only by CRLF in the four launcher scripts. Published SHA256SUMS: zip `8ad147d1…a0a2`, whl `8f01f169…ae24`, tar.gz `c5b9a3a8…767b`.
-- **v0.2.1** — count corrections (35 sliders, 52 built-in game outfits + 44 modded/costume looks, README anchor) through the same tag workflow.
+- **v0.2.1** — tag `2d344e6` (2026-12-13T01:33Z), https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.1. Count corrections (35 sliders, 52 built-in game outfits + 44 modded/costume looks, README anchor) built and published by the same tag workflow. Published SHA256SUMS: zip `bd9f9c58…e1fd`, whl `4fc301b5…912d`, tar.gz `ad927931…2877`; `sha256sum -c` verified against the downloaded assets. v0.2.0 release notes were also corrected to the same numbers.
 
 ## Gaps
 
