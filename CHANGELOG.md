@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- **Console findings completed.** `docs/FINDINGS.md` now carries the tested look ranking (Andrea > Mandy > Vicki on Lucia, with the reason each one behaves differently), and the slot discipline that decides whether a send is visible at all: the game loads the newest manual save, a new save in game moves that target, and an already-current autosave answers `no_change` and stops the batch.
+- `STATE.md` records the same rules so a resumed session does not repeat the wasted sends.
+
 ## 0.7.1
 
 - **The portable zip now ships `docs/`**, so `docs/FINDINGS.md` (the console findings) travels with the download instead of living only in the repo. A release test builds the zip and asserts the file is inside.

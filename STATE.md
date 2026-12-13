@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.7.1 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
+Version: 0.8.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
 
 ## Map
 
@@ -45,8 +45,9 @@ Version: 0.7.1 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 
 ## Now (2026-12-13)
 
-- Console saves under test: `SARC0000` "Child's Play" (manual) + `SARC0015` (autosave).
-- Lucia wears the **Andrea** look (`face,hair,body`) with the `thicc` sliders at fat 2; Vicki and Mandy both tested earlier and work.
+- Console saves under test: the game loads the **newest manual save** — it moved from `SARC0000` to `SARC0001` when a new save was made, and writes to the old slot never showed. Always read `gta6forge saves` first and target the newest slot plus its autosave.
+- Lucia currently wears the **Mandy** look (`face,hair,body`) with the `thicc` sliders at fat 2, written to `SARC0001` and `SARC0015`.
+- Look ranking after testing with salon hair/make-up: **1 Andrea, 2 Mandy, 3 Vicky** — recorded in `docs/FINDINGS.md`.
 - Lucia's own 11 saved-outfit slots were restored byte-identically after an install overwrote two of them (`e251a9c6`, `fd375f91`) — use `outfitEditor` with `allowUnwritten` + `acknowledgeUnverified` for that kind of restore; `restore --yes` only undoes the *last* send.
 - `mmChar` PlayerPed swaps are written correctly but ignored by the game on load (test 5 fail). NPC-only garments are refused (`save_npc_only`) — `looks closet` can list them, not wear them.
 - Open: the user is picking a hairstyle (96 barber styles, `salon barber --style <id> --colour <id>`), returning with one.

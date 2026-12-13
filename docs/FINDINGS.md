@@ -76,6 +76,24 @@ Consequences proven in game:
 Console-confirmed on the player rig, with full wardrobe access: **Mandy, Vicki, Andrea, Valentina, Sexyy Red, Nicole**
 (Lucia) and **Niko Bellic, Dre'Quan** (Jason). All are `charLooks` swaps — PlayerPed stays the player's.
 
+After side-by-side testing with hair and make-up changed at the salon, the preferred order on Lucia was:
+
+1. **Andrea** — `faceOnly`, so her head sits on the player's own skin with no seam, and the face reads best on the
+   thick preset.
+2. **Mandy** — full face/hair/body swap, also clean with the preset; slightly stronger "another person" read.
+3. **Vicki** — needs `body` in the parts, otherwise the light head lands on the darker body and the seam shows.
+
+## Slot discipline (this one wastes the most time)
+
+The game loads the **newest manual save**. Making a new save in game silently moves that target, and every later write
+to the previous slot looks like it did nothing — the character stays exactly as she was, which reads as "the look
+system is broken". Before any console send:
+
+1. `gta6forge saves` and take the newest non-autosave slot.
+2. Pass that slot **and** its autosave.
+3. If the autosave already holds the target state, the engine answers `no_change` and the whole batch stops — send to
+   the remaining slot on its own rather than assuming the first one was written.
+
 ## What does not work
 
 - **`mmChar` PlayerPed swaps are ignored.** `cs_vicki` was written correctly (`0x13ee48c8` in both the local and the
