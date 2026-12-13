@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- **Preset records the steps the game actually has:** chest lift 0.2 and height 0.0. Both controls move in 0.2 steps, so the requested 0.3 and −0.1 snapped to those values on the console; the preset now says what lands.
+
 ## 0.3.2
 
 - **Chest lift 0.3 instead of 1.0:** at the top of the lift range the breasts read as artificial. Lift is the angle control (it tilts the tissue up without adding size), so it now sits near her own value while volume carries the size.
