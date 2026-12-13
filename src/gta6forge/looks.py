@@ -193,19 +193,20 @@ def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50
 # Named body shapes, expanded to slider pairs. Values are the game's own steps; 1.0 is the ceiling of
 # every slider's kit list, so nothing here can go past what the game itself offers.
 BODY_PRESETS = {
-    # Tuned on an Xbox against the game's own clothes: chest above 0.7 slips on some tops, and a butt
-    # weight much over 0.3 reads as a round "apple" rather than shape, so these stay inside that band.
+    # Tuned on an Xbox against the game's own clothes and a character at 3/4 of the game's fat scale:
+    # chest volume gives length and weight-chest gives sag (weight 0.4 with lift 1.0 is the firmest read),
+    # butt weight 0.5 clips skirts so it stays at 0.3, and lower-thigh mass comes from muscle, not width.
     'thicc': {
-        'chest-volume': 0.7, 'weight-chest': 0.7, 'chest-lift': 0.6,
-        'weight-butt': 0.3, 'butt-shape': 0.7, 'muscle-butt': 0.5,
+        'chest-volume': 0.9, 'weight-chest': 0.4, 'chest-lift': 1.0, 'chest-height': -0.2,
+        'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.6, 'thigh-upper-width': 0.7,
+        'weight-thigh': 0.3, 'thigh-upper-width': 0.3, 'muscle-thigh': 0.8,
     },
     'thicc-belly': {
-        'chest-volume': 0.7, 'weight-chest': 0.7, 'chest-lift': 0.6,
-        'weight-butt': 0.3, 'butt-shape': 0.7, 'muscle-butt': 0.5,
+        'chest-volume': 0.9, 'weight-chest': 0.4, 'chest-lift': 1.0, 'chest-height': -0.2,
+        'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.6, 'thigh-upper-width': 0.7,
+        'weight-thigh': 0.3, 'thigh-upper-width': 0.3, 'muscle-thigh': 0.8,
         'weight-belly': 1.0, 'muscle-belly': 0.4,
     },
     'slim': {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- **`thicc` locked to the console-tuned shape:** chest volume 0.9, weight 0.4, lift 1.0, height −0.2; butt weight 0.3, shape 0.4, muscle 0.6; hips at her own 0.2; thighs width 0.3, weight 0.3, muscle 0.8. Tuned against a character at 3/4 of the game's fat scale and the game's own clothes.
+- **`thicc-belly`** is the same shape plus belly weight 1.0 and muscle 0.4.
+- What the console passes showed: chest *volume* gives length and *weight* gives sag, so the firm version is volume high / weight low / lift maxed; butt weight above 0.4 clips skirts; lower-thigh mass comes from `muscle-thigh`, not width.
+
 ## 0.2.9
 
 - **Slider ties snap up:** a value exactly between two of the game's steps (0.5 on a 0.2-step muscle slider, for instance) now takes the higher step instead of the lower one, so `--slider muscle-butt=0.5` gives 0.6 rather than 0.4.
