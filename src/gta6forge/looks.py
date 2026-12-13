@@ -197,16 +197,16 @@ BODY_PRESETS = {
     # chest volume gives length and weight-chest gives sag (weight 0.4 with lift 1.0 is the firmest read),
     # butt weight 0.5 clips skirts so it stays at 0.3, and lower-thigh mass comes from muscle, not width.
     'thicc': {
-        'chest-volume': 0.9, 'weight-chest': 0.4, 'chest-lift': 1.0, 'chest-height': -0.2,
+        'chest-volume': 0.8, 'weight-chest': 0.3, 'chest-lift': 1.0, 'chest-height': -0.1,
         'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.3, 'thigh-upper-width': 0.3, 'muscle-thigh': 0.8,
+        'weight-thigh': 0.2, 'thigh-upper-width': 0.2, 'muscle-thigh': 0.8,
     },
     'thicc-belly': {
-        'chest-volume': 0.9, 'weight-chest': 0.4, 'chest-lift': 1.0, 'chest-height': -0.2,
+        'chest-volume': 0.8, 'weight-chest': 0.3, 'chest-lift': 1.0, 'chest-height': -0.1,
         'weight-butt': 0.3, 'butt-shape': 0.4, 'muscle-butt': 0.6,
         'weight-hip': 0.2,
-        'weight-thigh': 0.3, 'thigh-upper-width': 0.3, 'muscle-thigh': 0.8,
+        'weight-thigh': 0.2, 'thigh-upper-width': 0.2, 'muscle-thigh': 0.8,
         'weight-belly': 1.0, 'muscle-belly': 0.4,
     },
     'slim': {

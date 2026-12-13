@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- **Thighs narrowed for the pelvic gap:** `thigh-upper-width` and `weight-thigh` drop to 0.2 while `muscle-thigh` stays 0.8, so the upper thighs separate while the lower thigh keeps its mass. Chest eased to volume 0.8, weight 0.3, height −0.1 (lift still 1.0).
+
 ## 0.3.0
 
 - **`thicc` locked to the console-tuned shape:** chest volume 0.9, weight 0.4, lift 1.0, height −0.2; butt weight 0.3, shape 0.4, muscle 0.6; hips at her own 0.2; thighs width 0.3, weight 0.3, muscle 0.8. Tuned against a character at 3/4 of the game's fat scale and the game's own clothes.

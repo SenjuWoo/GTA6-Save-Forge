@@ -253,8 +253,8 @@ class LooksAndSaveOps(Env):
     def test_body_presets_expand_to_sliders(self):
         thicc = looks.body_preset('thicc')
         self.assertEqual(len(thicc), 11)
-        self.assertIn('chest-volume=0.9', thicc)
-        self.assertIn('weight-chest=0.4', thicc)
+        self.assertIn('chest-volume=0.8', thicc)
+        self.assertIn('weight-chest=0.3', thicc)
         self.assertIn('muscle-thigh=0.8', thicc)
         belly = looks.body_preset('thicc-belly')
         self.assertIn('weight-belly=1.0', belly)
