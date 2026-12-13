@@ -69,6 +69,8 @@ Save Garage supports two ways to change how Lucia or Jason looks:
      ```
    - Every swap automatically saves the character's original look snapshot to `workspace/look-backups/` so `gta6forge looks restore --who lucia` restores it cleanly.
    - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`.
+   - **Resolve the slot first.** The game loads the newest manual save, so a new save made in game moves the target and later writes to the old slot look like nothing happened. `gta6forge saves` lists them; pass the newest slot plus its autosave. An autosave that already matches answers `no_change` and stops the batch — send the remaining slot on its own.
+   - Tested order on Lucia, with salon hair and make-up: **Andrea > Mandy > Vicki**. Andrea is `faceOnly` (no skin seam), Mandy is a full face/hair/body swap, and Vicki needs `body` in the parts or the head/body tones disagree. Full write-up: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 2. **Character Glitches (`mmChar` — experimental):** Add or drop any raw look-kit hash (`looks glitch-catalog`) or swap the `PlayerPed` hash directly (`looks glitch --model cs_vicki`). Marked `experimental-untested` in every preview.
 
 ## The curated picks (the default preset)
