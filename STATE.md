@@ -34,6 +34,7 @@ Version: 0.2.9 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 - **v0.2.6** — tag `524650b`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.6. `--body-scale 0.1..1.0` dials a named shape down until the game's clothes stop stretching (console-verified at full `thicc`: shorts sit under a maxed butt). 49/49 tests, CI + release workflow green, published zip verified.
 - **v0.2.7** — tag `89b1fc9`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.7. A `--slider` that overrides a `--body` preset is listed once; the later value still wins. 49/49 tests, CI + release workflow green, published zip verified.
 - **v0.2.8** — tag `1983bdc`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.8. `thicc` and `thicc-belly` retuned from console feedback: chest 0.7/0.7/0.6, butt weight 0.3 with shape 0.7, thighs 0.6/0.7, hips own, belly 1.0 in the belly variant. `max` keeps the extreme. 49/49 tests, CI + release workflow green, published zip verified.
+- **v0.2.9** — tag `fc73c66`, https://github.com/SenjuWoo/GTA6-Save-Forge/releases/tag/v0.2.9. Slider values exactly between two of the game's steps now take the higher step (`muscle-butt=0.5` -> 0.6 instead of 0.4). 50/50 tests, CI + release workflow green, published zip verified.
 
 ## Gaps
 
