@@ -215,16 +215,24 @@ BODY_PRESETS = {
 }
 
 
-def body_preset(name):
-    """Named body shape -> ['slug=value', ...]; every slider at its own maximum for 'max'."""
+def body_preset(name, scale=1.0):
+    """Named body shape -> ['slug=value', ...]; 'max' is every slider at its own ceiling.
+
+    `scale` multiplies every value (0.1..1.0) so the same shape can be dialled down to where clothes still fit.
+    """
     key = str(name or '').strip().lower()
+    try:
+        k = float(scale)
+    except (TypeError, ValueError):
+        k = 1.0
+    k = min(1.0, max(0.1, k))
     if key == 'max':
-        return [f'{s["slug"]}={s["max"]}' for s in sliders_catalog()]
+        return [f'{s["slug"]}={round(s["max"] * k, 1)}' for s in sliders_catalog()]
     shape = BODY_PRESETS.get(key)
     if not shape:
         raise Stop(f'Unknown body shape "{name}".',
                    fix='Use one of: ' + ', '.join(sorted(list(BODY_PRESETS) + ['max'])) + '.', code='bad_args')
-    return [f'{k}={v}' for k, v in shape.items()]
+    return [f'{s}={round(v * k, 1)}' for s, v in shape.items()]
 
 
 def sliders_catalog(home=None):

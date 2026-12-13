@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- **`--body-scale 0.1..1.0`:** dials a named body shape down without hand-listing sliders. `--body thicc --body-scale 0.7` gives the same shape at 70%, which is where the game's own clothes stop stretching: at full `thicc` the shorts' waistband sits under a maxed butt and the denim pulls.
+- `known-limits.json` records the clothing stretch at the top of the slider ranges.
+
 ## 0.2.5
 
 - **`looks apply --body thicc|thicc-belly|slim|max`:** named body shapes expanded to the game's own slider kits. `thicc` maxes chest volume/weight/lift, butt weight/shape/muscle, hips and thighs (11 sliders); `thicc-belly` adds belly weight and muscle; `slim` is the inverse; `max` sets all 35 sliders to their own ceiling.

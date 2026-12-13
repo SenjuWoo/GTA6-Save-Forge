@@ -162,6 +162,8 @@ def build_parser():
     p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable), e.g. --slider chest-volume=0.6')
     p.add_argument('--body', help='named body shape: thicc, thicc-belly, slim, max (expands to sliders; '
                                   '1.0 is the game\'s own ceiling, higher values snap to it)')
+    p.add_argument('--body-scale', type=float, default=1.0,
+                   help='dial the body shape down, 0.1..1.0 (default 1.0 = full preset; lower it until clothes fit)')
     _add_target_flags(p)
 
     p = lsub.add_parser('restore', help='restore original look from workspace/look-backups (or preset=own)')
