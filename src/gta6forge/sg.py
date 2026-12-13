@@ -1,11 +1,14 @@
 """Save Garage's engine, driven through its local JSON API (docs/API.md in the Save Garage install).
 
 The forge never edits a save itself: Save Garage reads, checks, backs up, writes and sends every save. This module
-starts its engine on a private port with a one-time token, waits for its background jobs and wraps the Xbox cloud flow.
+starts its engine on a private port with a one-time token, waits for its background jobs and wraps the Xbox cloud flow
+plus read-only inspection and static Save Garage engine data helpers.
 """
+import ast
 import glob
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -38,8 +41,7 @@ def find_home(required=True):
 
 
 def version(home):
-    """Save Garage's version, read from its engine (VERSION = '1.56.0' in engine/app.py), else build.json."""
-    import re
+    """Save Garage's version, read from its engine (VERSION = '1.60.0' in engine/app.py), else build.json."""
     try:
         m = re.search(r"^VERSION = '([^']+)'", (home / 'engine' / 'app.py').read_text('utf-8', 'replace')[:20000], re.M)
         if m:
@@ -134,6 +136,10 @@ class Engine:
             raise Stop(f'Save Garage refused {path}: {j.get("error") or j}', code=str(j.get('error') or 'engine_refused'))
         return json.loads(b) if 'json' in ct else b
 
+    def request(self, method, path, body=None, **kw):
+        """Generic authenticated HTTP call to Save Garage's local API."""
+        return self._req(method.upper(), path, body=body, **kw)
+
     def get(self, path, **kw):
         return self._req('GET', path, **kw)
 
@@ -220,7 +226,7 @@ def upload(e, wait_min):
             time.sleep(20)
 
 
-# ------------------------------------------------------------------ local saves
+# ------------------------------------------------------------------ local saves & character reads
 def newest_cloud_copy():
     """The newest decrypted story save Save Garage kept from a cloud download, or None. Read-only use (catalog, make)."""
     root = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'SaveGarage', 'decrypted-edits')
@@ -241,11 +247,115 @@ def open_local(e, path):
     return s['selectionId'], s['slots'][0]['file']
 
 
+def character_outfits(e, file, who='lucia'):
+    """A character's outfit data in one open save ('lucia' or 'jason')."""
+    who = (who or 'lucia').lower()
+    r = e.get('/api/outfit-editor?file=' + urllib.parse.quote(file))
+    c = next((x for x in (r.get('characters') if isinstance(r, dict) else None) or [] if x.get('key') == who), None)
+    if not c or c.get('problem'):
+        raise Stop(f"Can't read {who.title()}'s outfits ({(c or {}).get('problem') or (r or {}).get('refused') or 'no data'}).",
+                   fix='Use a story save past the prologue.', code=f'no_{who}')
+    return c
+
+
 def lucia(e, file):
     """Lucia's outfit data in one open save (slots, labels, owned, modelStates, guessStates...)."""
-    r = e.get('/api/outfit-editor?file=' + urllib.parse.quote(file))
-    c = next((x for x in (r.get('characters') if isinstance(r, dict) else None) or [] if x.get('key') == 'lucia'), None)
-    if not c or c.get('problem'):
-        raise Stop(f"Can't read Lucia's outfits ({(c or {}).get('problem') or r.get('refused') or 'no data'}).",
-                   fix='Use a story save past the prologue.', code='no_lucia')
-    return c
+    return character_outfits(e, file, 'lucia')
+
+
+def _slider_category(name):
+    low = name.lower()
+    if low.startswith('chest:'):
+        return 'chest'
+    if low.startswith(('butt:', 'hip:')):
+        return 'butt_hips'
+    if low.startswith('thigh:'):
+        return 'thighs'
+    if low.startswith('muscle:'):
+        return 'muscle'
+    if low.startswith('weight:'):
+        return 'weight'
+    return 'other'
+
+
+def _slider_slug(name):
+    s = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+    return s
+
+
+def body_sliders(home=None):
+    """Read Save Garage's 35 body sliders (engine/bodysliders.json) with friendly slugs and categories."""
+    h = home or find_home()
+    p = h / 'engine' / 'bodysliders.json'
+    if not p.is_file():
+        raise Stop('Save Garage bodysliders.json is missing.', fix='Update Save Garage to 1.60.0 or newer.', code='no_sliders')
+    raw = json.loads(p.read_text('utf-8'))
+    out = []
+    for s in raw.get('sliders') or []:
+        opts = [{'value': float(v), 'kit': k} for v, k in s.get('opts') or []]
+        vals = [o['value'] for o in opts]
+        out.append({
+            'id': s['id'],
+            'slug': _slider_slug(s['name']),
+            'name': s['name'],
+            'category': _slider_category(s['name']),
+            'min': min(vals) if vals else 0.0,
+            'max': max(vals) if vals else 0.0,
+            'options': opts,
+        })
+    return out
+
+
+def teleport_spots(home=None):
+    """Read Save Garage's named teleport spots (engine/teleportdata.py) without importing Save Garage internals."""
+    h = home or find_home()
+    p = h / 'engine' / 'teleportdata.py'
+    if not p.is_file():
+        raise Stop('Save Garage teleportdata.py is missing.', fix='Update Save Garage.', code='no_teleport_data')
+    tree = ast.parse(p.read_text('utf-8', 'replace'))
+    areas, spots = [], []
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Name) and tgt.id == 'AREA_ORDER':
+                    areas = list(ast.literal_eval(node.value))
+                elif isinstance(tgt, ast.Name) and tgt.id == 'SPOTS':
+                    for row in ast.literal_eval(node.value):
+                        sid, area, what, num, kind, x, y, z = row
+                        label = what or (f'{area} spot' if kind == 'save' else 'Spot')
+                        if num:
+                            label = f'{label} #{num}'
+                        spots.append({'id': sid, 'area': area, 'name': label, 'what': what, 'n': num,
+                                      'kind': kind, 'x': x, 'y': y, 'z': z})
+    return {'areas': areas, 'spots': spots}
+
+
+INSPECT_SECTIONS = {
+    'state': lambda e, q: e.state(),
+    'slot': lambda e, q: e.get('/api/slot?file=' + q),
+    'world': lambda e, q: e.get('/api/world?file=' + q),
+    'items': lambda e, q: e.get('/api/items?file=' + q),
+    'outfits': lambda e, q: e.get('/api/outfit-editor?file=' + q),
+    'charlooks': lambda e, q: e.get('/api/charlooks/now?file=' + q),
+    'glitches': lambda e, q: e.get('/api/mymods/char?file=' + q),
+    'storyhair': lambda e, q: e.get('/api/story-hair?file=' + q),
+    'garage': lambda e, q: e.get('/api/garage?file=' + q),
+    'completion': lambda e, q: e.get('/api/completion?file=' + q),
+    'trophies': lambda e, q: e.get('/api/trophies?file=' + q),
+    'savedata': lambda e, q: e.get('/api/savedata?file=' + q),
+}
+
+
+def inspect_save(e, file, sections=None):
+    """Read categorized inspection data from one open Save Garage slot."""
+    q = urllib.parse.quote(file)
+    want = list(sections) if sections else ['state', 'slot', 'world', 'items', 'outfits', 'charlooks',
+                                           'glitches', 'storyhair', 'garage', 'completion', 'trophies']
+    data = {}
+    for sec in want:
+        fn = INSPECT_SECTIONS.get(sec)
+        if not fn:
+            raise Stop(f'Unknown inspect section "{sec}".',
+                       fix=f'Available sections: {", ".join(INSPECT_SECTIONS)}', code='bad_args')
+        data[sec] = fn(e, q)
+    return data

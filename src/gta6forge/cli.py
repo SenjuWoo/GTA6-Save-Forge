@@ -12,75 +12,379 @@ from . import __version__, core
 from .core import Stop
 
 
+def _add_target_flags(p):
+    p.add_argument('--file', help='local decrypted save file (SARC000N); writes <file>-edited or --out')
+    p.add_argument('--out', help='output file path when using --file')
+    p.add_argument('--cloud', action='store_true', help='apply to Xbox cloud saves (downloads, patches, confirms upload)')
+    p.add_argument('--saves', help='only these cloud saves, e.g. SARC0002,SARC0015')
+    p.add_argument('--dry-run', action='store_true', help='preview What You Get / What to Expect without writing or sending')
+    p.add_argument('--yes', action='store_true', help='send to Xbox cloud without asking')
+    p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on Xbox (default 15)')
+
+
+def _add_read_flags(p):
+    p.add_argument('--file', help='local decrypted save file (default: newest Save Garage local copy)')
+    p.add_argument('--cloud', action='store_true', help='read from Xbox cloud saves instead of local file')
+    p.add_argument('--save', help='cloud save slot name, e.g. SARC0002 (default: newest)')
+
+
 def build_parser():
-    ap = argparse.ArgumentParser(prog='gta6forge', description='GTA 6 Save Forge: outfits for Lucia in GTA VI story saves, '
-                                 'through Save Garage. Run with no command for the menu.')
+    ap = argparse.ArgumentParser(
+        prog='gta6forge',
+        description='GTA 6 Save Forge: full AI-ready & human-friendly GTA VI save editing (outfits, playermodels, '
+                    'body sliders, salon, money, weapons, garage, world, teleport, completion) via Save Garage.',
+    )
     ap.add_argument('--version', action='version', version=__version__)
     ap.add_argument('--json', action='store_true', help='JSON output even at a terminal')
     sub = ap.add_subparsers(dest='cmd', metavar='command')
 
-    def add(name, help_, fn):
-        p = sub.add_parser(name, help=help_, description=help_)
-        p.set_defaults(fn=fn)
-        p.add_argument('--json', action='store_true', help=argparse.SUPPRESS)
+    def add(name, help_, fn, parent=sub, cat='power'):
+        p = parent.add_parser(name, help=help_, description=help_)
+        p.set_defaults(fn=fn, _cat=cat)
+        if parent is sub:
+            p.add_argument('--json', action='store_true', help=argparse.SUPPRESS)
         return p
 
-    p = add('menu', 'the friendly menu (default at a terminal)', 'menu')
-    p = add('doctor', 'check Save Garage, the browser for previews, presets and the workspace', 'doctor')
-    p.add_argument('--live', action='store_true', help="also start Save Garage's engine and check its 3D models list")
-    p = add('guide', 'the commands this version has, with their options (generated)', 'guide')
-    p = add('plan', 'route a request in plain words to the right command', 'plan')
+    # ---- Meta & Discovery
+    add('menu', 'the categorized interactive menu (default at a terminal)', 'menu', cat='power')
+    p = add('doctor', 'check Save Garage, headless 3D browser, presets, knowledge, and workspace', 'doctor', cat='power')
+    p.add_argument('--live', action='store_true', help="also start Save Garage's engine and check 3D models & catalogs")
+    add('guide', 'list every command grouped by category with options (generated)', 'guide', cat='power')
+    p = add('capabilities', 'single-call categorized map of all 7 feature areas and live counts', 'capabilities', cat='power')
+    p.add_argument('--live', action='store_true', help='query live item/garment/outfit counts from Save Garage engine')
+    p = add('plan', 'route a plain-English request to the right command across all 7 categories', 'plan', cat='power')
     p.add_argument('request', nargs='+')
 
-    p = add('install', 'Xbox cloud: put a preset into Lucia\'s saved outfits in every story save and send them back', 'install')
+    # ---- Category 1: Outfits & Wardrobe
+    p = add('install', 'Xbox cloud: put a preset into Lucia or Jason saved outfits and upload', 'install', cat='outfits')
     p.add_argument('--preset', help='preset id or .json path (default: your default preset, lucia-curated)')
+    p.add_argument('--who', choices=['lucia', 'jason'], help='target character (defaults to preset character)')
     p.add_argument('--only', help='only these outfit numbers, e.g. 1,3,7')
     p.add_argument('--saves', help='only these saves, e.g. SARC0002,SARC0015')
     p.add_argument('--dry-run', action='store_true', help='check and show the plan, write and send nothing')
     p.add_argument('--yes', action='store_true', help='send without asking')
-    p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on the Xbox (default 15)')
-    p = add('restore', 'put back the Xbox cloud saves from before the last send', 'restore')
+    p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on Xbox (default 15)')
+
+    p = add('restore', 'put back the Xbox cloud saves from before the last send', 'restore', cat='power')
     p.add_argument('--yes', action='store_true')
-    p = add('preview', 'render a preset\'s outfits in Save Garage\'s 3D viewer (front and back) to one picture', 'preview')
+
+    p = add('preview', 'render outfits, garments, vehicles, or weapons in Save Garage 3D viewer', 'preview', cat='outfits')
     p.add_argument('--preset')
+    p.add_argument('--who', choices=['lucia', 'jason'], help='character (for outfits/garments)')
+    p.add_argument('--kind', choices=['outfit', 'garment', 'vehicle', 'weapon'], default='outfit', help='3D asset kind')
+    p.add_argument('--key', help='direct vehicle/weapon/garment key or comma-separated garment ids')
+    p.add_argument('--ids', help='comma-separated garment ids (alias for --key)')
+    p.add_argument('--config', help='vehicle configuration index (optional)')
     p.add_argument('--only', help='only these outfit numbers, e.g. 1,3')
     p.add_argument('--views', help='front,back (default), or front,side,back')
     p.add_argument('--out', help='picture path (.jpg)')
-    p = add('make', 'make an outfit from a description (or garment ids), preview it, save it to a preset', 'make')
+
+    p = add('make', 'make an outfit from words or garment ids for Lucia or Jason, preview it, optionally save', 'make', cat='outfits')
     p.add_argument('text', nargs='?', default='', help='e.g. "black bandeau, black sarong, gold hoops, heels"')
-    p.add_argument('--ids', help='garment ids instead of (or as well as naming) the words: id,id,... (see catalog)')
-    p.add_argument('--name', help='the game\'s outfit name to use, e.g. "Afternoon Delight" (default: an unused one)')
-    p.add_argument('--under', choices=['base', 'keep'], help='base (default): the base layer replaces the default underwear; keep: underwear stays')
-    p.add_argument('--avoid', help='words to steer away from, e.g. denim,leather (adds to settings.json "avoid")')
-    p.add_argument('--add-to', help='preset to add it to (default: my-outfits)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia', help='character (default: lucia)')
+    p.add_argument('--ids', help='garment ids instead of (or as well as naming) the words: id,id,...')
+    p.add_argument('--name', help='the game outfit name, e.g. "Afternoon Delight"')
+    p.add_argument('--under', choices=['base', 'keep'], help='base: nudist base layer; keep: default underwear stays')
+    p.add_argument('--avoid', help='words to steer away from, e.g. denim,leather')
+    p.add_argument('--variants', type=int, default=1, help='generate up to N outfit variations (default 1)')
+    p.add_argument('--add-to', help='preset to add it to (default: my-outfits / jason-outfits)')
     p.add_argument('--save', dest='save_it', action='store_true', help='add it without asking')
     p.add_argument('--dry-run', action='store_true', help='never save it')
     p.add_argument('--no-preview', action='store_true')
     p.add_argument('--no-wardrobe', action='store_true', help="ignore your save's wardrobe (owned pieces, states)")
     p.add_argument('--from-save', dest='save', help='read the wardrobe from this decrypted save file')
-    p = add('catalog', 'search Lucia\'s garments (names, colours, ids)', 'catalog')
+
+    p = add('catalog', 'search Lucia & Jason garments (5,440 items, incl. NSFW/nudist/costume)', 'catalog', cat='outfits')
     p.add_argument('text', nargs='?', default='')
+    p.add_argument('--who', choices=['lucia', 'jason', 'all'], default='lucia')
     p.add_argument('--cat', help='tops, bottoms, shoes, underwear, jewellery, piercings, hats, glasses, costume, ...')
     p.add_argument('--colour', '--color', dest='colour')
-    p.add_argument('--owned', action='store_true', help='only pieces Lucia owns (needs a wardrobe read)')
+    p.add_argument('--owned', action='store_true', help='only pieces the character owns in your save')
+    p.add_argument('--nsfw', action='store_true', help='filter to nudist/lingerie/bikini/thong/pasties/bondage/stripper pieces')
+    p.add_argument('--costume', action='store_true', help='only costume / try-on pieces')
     p.add_argument('--limit', type=int, default=40)
-    p.add_argument('--refresh', action='store_true', help='read the catalogue and your wardrobe again')
-    p = add('show', 'list a preset\'s outfits and pieces', 'show')
+    p.add_argument('--refresh', action='store_true', help='read the catalogue and wardrobe again')
+
+    p = add('outfits-builtin', 'list Save Garage 443 game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
+    p.add_argument('text', nargs='?', default='')
+    p.add_argument('--who', choices=['lucia', 'jason'])
+    p.add_argument('--group', choices=['game', 'modded', 'costume'])
+    p.add_argument('--limit', type=int, default=40)
+    p.add_argument('--refresh', action='store_true')
+
+    p = add('show', 'list a preset\'s outfits and pieces', 'show', cat='outfits')
     p.add_argument('--preset')
     p.add_argument('--wardrobe', action='store_true', help="use your save's outfit names")
-    p = add('presets', 'list presets; set the default one', 'presets')
+
+    p = add('presets', 'list presets; set the default one', 'presets', cat='outfits')
     p.add_argument('--default', help='make this preset the default')
-    p = add('capture', 'make a preset from Lucia\'s saved outfits in a cloud save (to keep or share your own set)', 'capture')
+
+    p = add('capture', 'capture Lucia or Jason saved outfits from a cloud save into a preset', 'capture', cat='outfits')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--save', help='which save, e.g. SARC0002 (default: the newest)')
     p.add_argument('--name')
-    p = add('share', 'write a Save Garage outfit file and share codes from a preset (friends on any platform)', 'share')
+
+    p = add('share', 'write a Save Garage outfit file and SG1 share codes from a preset', 'share', cat='outfits')
     p.add_argument('--preset')
     p.add_argument('--out', help='output path without extension')
-    p = add('file', 'put a preset into a decrypted save file on this computer (PS5 / local saves)', 'file')
+
+    p = add('file', 'write an outfit preset into a local decrypted save file (PS5 / local saves)', 'file', cat='outfits')
     p.add_argument('path')
     p.add_argument('--preset')
+    p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--only')
     p.add_argument('--out')
+
+    # ---- Category 2: Playermodels, NPC Swaps & Body Sliders
+    plooks = add('looks', 'playermodels, 1,306 NPC swaps, 35 body sliders, npcDress, and mmChar glitches', 'looks', cat='playermodels')
+    lsub = plooks.add_subparsers(dest='looks_cmd', required=True, metavar='action')
+
+    p = lsub.add_parser('list', help='list/search 1,306 NPC looks (confirmed, nudist, club_beach, story, ambient)')
+    p.add_argument('--who', choices=['lucia', 'jason'])
+    p.add_argument('--category', choices=['confirmed', 'nudist', 'club_beach', 'story', 'own', 'ambient'])
+    p.add_argument('--query', default='')
+    p.add_argument('--limit', type=int, default=40)
+    p.add_argument('--refresh', action='store_true')
+
+    p = lsub.add_parser('sliders', help='list all 35 body sliders (chest, butt/hips, thigh, muscle, weight)')
+    p.add_argument('--cat', choices=['chest', 'butt_hips', 'thighs', 'muscle', 'weight', 'other'])
+
+    p = lsub.add_parser('apply', help='swap playermodel look (charLooks) and/or apply body sliders (auto-backups original)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--preset', help='NPC look id (e.g. mandy, vicki, tal_sr, valentina, hitman, ped_5238feaf)')
+    p.add_argument('--parts', help='comma-separated parts: face,hair,body,outfit (default: all)')
+    p.add_argument('--own-skin', action='store_true', help='keep character\'s own skin overlay on NPC look')
+    p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable), e.g. --slider chest-volume=0.6')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('restore', help='restore original look from workspace/look-backups (or preset=own)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--backup', help='optional path to specific backup .json')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('dress', help='dress an active NPC look directly (npcDress)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--ids', required=True, help='garment ids (id or id:state, comma-separated)')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')
+    p.add_argument('--kind', choices=['tattoo', 'hair', 'colour', 'piercing', 'clothing'])
+    p.add_argument('--query', default='')
+    p.add_argument('--limit', type=int, default=40)
+    p.add_argument('--refresh', action='store_true')
+
+    p = lsub.add_parser('glitch', help='apply mmChar raw look-kit add/drop or direct PlayerPed model swap')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--add', help='comma-separated 8-hex kit ids to add')
+    p.add_argument('--drop', help='comma-separated 8-hex kit ids to drop')
+    p.add_argument('--model', help='ped model name (cs_vicki, cs_mandy, player_lucia, player_jason...) or 8-hex hash')
+    _add_target_flags(p)
+
+    # ---- Category 3: Salon & Style
+    psalon = add('salon', 'barber, Lucia story hair + repair, tattoos, and manicure/pedicure nails', 'salon', cat='salon')
+    ssub = psalon.add_subparsers(dest='salon_cmd', required=True, metavar='action')
+
+    p = ssub.add_parser('inspect', help='inspect current barber, story hair, tattoos, and nails in a save')
+    _add_read_flags(p)
+
+    p = ssub.add_parser('barber', help='set barber hair style, colour, brows, lashes, or beard (+ beard reset)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--style')
+    p.add_argument('--colour')
+    p.add_argument('--brows')
+    p.add_argument('--lashes')
+    p.add_argument('--beard')
+    p.add_argument('--beard-colour')
+    p.add_argument('--beard-reset', action='store_true')
+    _add_target_flags(p)
+
+    p = ssub.add_parser('story-hair', help='set Lucia story hairstyle/colour or repair broken shop hair rows')
+    p.add_argument('--style', help='8-hex story hairstyle id')
+    p.add_argument('--colour', choices=['story', 'keep'], default='keep')
+    p.add_argument('--repair', action='store_true', help='run Lucia look repair after story hair')
+    _add_target_flags(p)
+
+    p = ssub.add_parser('tattoos', help='add or remove parlour tattoos')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--add', help='comma-separated 8-hex tattoo ids')
+    p.add_argument('--remove', help='comma-separated 8-hex tattoo ids')
+    _add_target_flags(p)
+
+    p = ssub.add_parser('nails', help='keep one manicure/pedicure or remove all ("none")')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--manicure', help='8-hex polish id or "none"')
+    p.add_argument('--pedicure', help='8-hex polish id or "none"')
+    _add_target_flags(p)
+
+    # ---- Category 4: Money, Weapons & Items
+    pmoney = add('money', 'inspect or edit cash, bank (with BuckMe stacks/repair), stash, savings, pending', 'money', cat='gear')
+    msub = pmoney.add_subparsers(dest='money_cmd', required=True, metavar='action')
+    p = msub.add_parser('inspect', help='show all money accounts in a save')
+    _add_read_flags(p)
+    p = msub.add_parser('set', help='set cash, bank, stash, savings, or pending balance (or "max")')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--kind', choices=['cash', 'bank', 'savings', 'stash', 'pending'], default='bank')
+    p.add_argument('--value', required=True, help='integer amount or "max"')
+    p.add_argument('--stacks', action='store_true', help='include extra bank stacks (up to 10.5M)')
+    p.add_argument('--repair', action='store_true', help='repair BuckMe foreign boxes on bank')
+    _add_target_flags(p)
+
+    pweap = add('weapons', 'inspect or add guns, variants, ammo, consumables, and gun attachments', 'weapons', cat='gear')
+    wsub = pweap.add_subparsers(dest='weap_cmd', required=True, metavar='action')
+    p = wsub.add_parser('inspect', help='show held weapons, ammo, and gun gear')
+    _add_read_flags(p)
+    p = wsub.add_parser('add', help='add guns, unlock variants, max ammo, add missing ammo, refill consumables')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--guns', help='"all" or comma-separated weapon ids')
+    p.add_argument('--fix-variants', action='store_true')
+    p.add_argument('--consumables', help='"all" or comma-separated consumable ids')
+    p.add_argument('--missing-ammo', help='"all" or comma-separated ammo types')
+    p.add_argument('--max-ammo', action='store_true', help='fill all owned ammo rows to max')
+    _add_target_flags(p)
+    p = wsub.add_parser('gear', help='edit or reset gun attachments (gunGear JSON)')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON payload')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    pitems = add('items', 'search 7,045 items, look up item codes, add/equip/remove items, repair inventory', 'items', cat='gear')
+    isub = pitems.add_subparsers(dest='items_cmd', required=True, metavar='action')
+    p = isub.add_parser('search', help='search Save Garage 7,045-item catalog')
+    p.add_argument('query', nargs='?', default='')
+    p.add_argument('--kind', help='clothing, weapon, attachment, camo, finish, hair, makeup, tattoo, piercing, nail_polish...')
+    p.add_argument('--who', choices=['lucia', 'jason'])
+    p.add_argument('--limit', type=int, default=40)
+    p.add_argument('--refresh', action='store_true')
+    p = isub.add_parser('code', help='look up a Save Garage item code')
+    p.add_argument('code')
+    p = isub.add_parser('add', help='add items by 8-hex id to Lucia or Jason inventory')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--ids', required=True, help='comma-separated 8-hex item ids')
+    p.add_argument('--gun', help='optional gun 8-hex id for attachments/camos')
+    _add_target_flags(p)
+    p = isub.add_parser('remove-clothing', help='remove owned non-worn clothing rows or fix wornUnmarked rows')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--ids', help='comma-separated clothing ids')
+    p.add_argument('--all', action='store_true')
+    p.add_argument('--worn-fix', action='store_true')
+    _add_target_flags(p)
+    p = isub.add_parser('remove-cosmetics', help='remove shop-breaking bulk cosmetics')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    _add_target_flags(p)
+    p = isub.add_parser('equip', help='equip or unequip an item by 8-hex hash')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--id', required=True)
+    p.add_argument('--unequip', action='store_true')
+    _add_target_flags(p)
+    p = isub.add_parser('repair', help='repair damaged inventory layout')
+    p.add_argument('--who', choices=['lucia', 'jason', 'both'], default='both')
+    _add_target_flags(p)
+
+    # ---- Category 5: Garage & Vehicles
+    pgar = add('garage', 'inspect garages/vehicles/properties, mods, part swaps, presets, share codes, edits', 'garage', cat='garage')
+    gsub = pgar.add_subparsers(dest='garage_cmd', required=True, metavar='action')
+    p = gsub.add_parser('inspect', help='inspect vehicles, spots, and properties in a save')
+    _add_read_flags(p)
+    gsub.add_parser('mods', help='get static vehicle mod slots and options')
+    p = gsub.add_parser('partswap', help='get cross-car part swaps (optional --model)')
+    p.add_argument('--model')
+    gsub.add_parser('presets', help='get saved vehicle build presets')
+    p = gsub.add_parser('share', help='generate vehicle share codes for parked cars')
+    p.add_argument('--keys', required=True, help='comma-separated parked vehicle record keys')
+    _add_read_flags(p)
+    p = gsub.add_parser('import', help='decode a vehicle share code or .sgvehicle.json file')
+    p.add_argument('--code')
+    p.add_argument('--file', dest='import_file')
+    p = gsub.add_parser('edit', help='apply a garage edit JSON (add/mods/upgrades/plates/sirens/properties)')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON payload')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    # ---- Category 6: World, Physique & Teleport
+    pworld = add('world', 'inspect or edit clock, health, armour, levels/weight, capacities, fog, radio, news', 'world', cat='world')
+    wldsub = pworld.add_subparsers(dest='world_cmd', required=True, metavar='action')
+    p = wldsub.add_parser('inspect', help='show world clock, health, armour, levels, fog, radio, contacts, news')
+    _add_read_flags(p)
+    p = wldsub.add_parser('set', help='update world, physique levels, capacities, fog, radio, news, or raw world JSON')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--time', help='HH:MM')
+    p.add_argument('--health', help='value or "full"')
+    p.add_argument('--armour', help='value or "full"')
+    p.add_argument('--relationship', type=int)
+    p.add_argument('--strength', type=int, help='0-4 Lucia, 0-3 Jason')
+    p.add_argument('--cardio', type=int, help='0-3')
+    p.add_argument('--focus', type=int, help='0-3')
+    p.add_argument('--weight', type=int, help='0-3')
+    p.add_argument('--repair-body', type=int, help='repair body copies at given strength level')
+    p.add_argument('--skills', type=int, help='protagonist skills value (e.g. 99)')
+    p.add_argument('--meter-full', action='store_true')
+    p.add_argument('--vest', action='store_true')
+    p.add_argument('--fog', help='"all" to reveal known map, or region name to leave unrevealed')
+    p.add_argument('--radio', choices=['music', 'all'])
+    p.add_argument('--read-news', action='store_true')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON payload')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    ptp = add('teleport', 'list named spots, probe ground Z height, or teleport player spawn position', 'teleport', cat='world')
+    tsub = ptp.add_subparsers(dest='tp_cmd', required=True, metavar='action')
+    p = tsub.add_parser('list', help='list named teleport spots')
+    p.add_argument('--area')
+    p.add_argument('--query', default='')
+    p.add_argument('--limit', type=int, default=40)
+    p = tsub.add_parser('ground', help='query Save Garage ground Z height at X,Y')
+    p.add_argument('--x', type=float, required=True)
+    p.add_argument('--y', type=float, required=True)
+    p.add_argument('--level', choices=['street', 'lowest', 'upper'], default='street')
+    p = tsub.add_parser('go', help='teleport to a named spot id or X,Y[,Z] coordinates')
+    p.add_argument('--spot')
+    p.add_argument('--x', type=float)
+    p.add_argument('--y', type=float)
+    p.add_argument('--z', type=float)
+    p.add_argument('--level', choices=['street', 'lowest', 'upper'], default='street')
+    _add_target_flags(p)
+
+    # ---- Category 7: Completion, Trophies & Power Tools
+    pcomp = add('completion', 'inspect/export 100%% progress & trophies, or unlock cheats/awards/modules', 'completion', cat='power')
+    csub = pcomp.add_subparsers(dest='comp_cmd', required=True, metavar='action')
+    p = csub.add_parser('inspect', help='inspect all 25 completion modules and 55 trophies')
+    _add_read_flags(p)
+    p = csub.add_parser('export', help='export progress as json or csv')
+    p.add_argument('--format', choices=['json', 'csv'], default='json')
+    _add_read_flags(p)
+    p = csub.add_parser('apply', help='apply completion updates (--cheats all, --awards all, or JSON)')
+    p.add_argument('--cheats', help='"all" or comma-separated cheat ids')
+    p.add_argument('--awards', help='"all" or comma-separated award ids')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON payload')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    p = add('inspect', 'inspect a local or cloud save across all 11 Save Garage categories', 'inspect', cat='power')
+    p.add_argument('--sections', help='comma-separated: state,slot,world,items,outfits,charlooks,glitches,storyhair,garage,completion,trophies,savedata')
+    _add_read_flags(p)
+
+    praw = add('raw', 'browse raw /api/savedata sections or apply raw savebrowse patches', 'raw', cat='power')
+    rsub = praw.add_subparsers(dest='raw_cmd', required=True, metavar='action')
+    p = rsub.add_parser('browse', help='list sections or read a section path')
+    p.add_argument('--section')
+    p.add_argument('--path', default='[]', help='JSON array path inside section')
+    _add_read_flags(p)
+    p = rsub.add_parser('patch', help='apply raw savebrowse patch JSON array')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON array payload')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    p = add('patch', 'atomic multi-domain /api/patch (combine outfits, looks, money, world, garage, completion in one write)', 'patch', cat='power')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON patch object')
+    p.add_argument('--patch-file')
+    _add_target_flags(p)
+
+    p = add('api', 'direct authenticated GET/POST passthrough to any Save Garage engine endpoint', 'api', cat='power')
+    p.add_argument('method', choices=['GET', 'POST', 'get', 'post'])
+    p.add_argument('path', help='endpoint path, e.g. /api/state or /api/world?file={file}')
+    p.add_argument('--file', help='open this local save first and substitute {file}')
+    p.add_argument('--data', '--body', dest='json_payload', help='JSON request body')
+    p.add_argument('--patch-file')
+
     return ap
 
 
@@ -104,7 +408,14 @@ def run_doctor(a):
     if h:
         chk('savegarage', 'version', sg.version(h), sg.version(h) or 'unknown', 'Update Save Garage.', required=False)
         chk('savegarage', 'app closed', not sg.app_running(), 'the Save Garage app is open' if sg.app_running() else 'closed',
-            'Close Save Garage before install, restore, capture or file.', required=False)
+            'Close Save Garage before engine commands.', required=False)
+        try:
+            sl = sg.body_sliders(h)
+            tp = sg.teleport_spots(h)
+            chk('savegarage', 'engine data', len(sl) > 0 and len(tp['spots']) > 0,
+                f'{len(sl)} body sliders, {len(tp["spots"])} teleport spots', required=False)
+        except Stop as s:
+            chk('savegarage', 'engine data', False, str(s), s.fix, required=False)
     b = find_browser()
     chk('preview', 'browser', b, str(b) if b else '', 'Install Microsoft Edge or Google Chrome (previews only), or set GTA6FORGE_BROWSER.',
         required=False)
@@ -116,7 +427,8 @@ def run_doctor(a):
         p, _ = presets.load(presets.DEFAULT)
         chk('payload', 'default preset', p, f'{presets.DEFAULT}: {len(p["outfits"])} outfits', 'Reinstall the forge.')
         lim = catalog.limits()
-        chk('payload', 'knowledge', lim.get('base_layer') and catalog.labels(), 'known-limits.json, labels.json', 'Reinstall the forge.')
+        chk('payload', 'knowledge', lim.get('base_layer') and lim.get('base_layer_by_character') and catalog.labels(),
+            'known-limits.json v2, labels.json', 'Reinstall the forge.')
     except Stop as s:
         chk('payload', 'presets', False, str(s), s.fix)
     try:
@@ -135,9 +447,14 @@ def run_doctor(a):
             with sg.Engine(h) as e:
                 st = e.state()
                 m = e.get('/api/models3d')
+                g = e.get('/api/garments')
+                ic = e.get('/api/items/catalog')
             chk('live', 'engine starts', True, f'Save Garage {st.get("version") or ""}'.strip())
             chk('live', '3D models list', (m.get('assets') or {}).get('base'), (m.get('assets') or {}).get('base', ''),
                 'Turn on 3D models in Save Garage (Settings) and check the internet connection.', required=False)
+            chk('live', 'catalogs live', len(g.get('garments') or []) > 0 and len(ic.get('items') or []) > 0,
+                f'{len(g.get("garments") or [])} garments, {len(g.get("outfits") or [])} outfits, {len(ic.get("items") or [])} items',
+                required=False)
         except Stop as s:
             chk('live', 'engine starts', False, str(s), s.fix)
     failures = [c for c in checks if c['required'] and not c['ok']]
@@ -151,20 +468,44 @@ def run_doctor(a):
 
 
 def run_guide(a):
+    from . import saveops
     ap = build_parser()
     sub = next(x for x in ap._actions if isinstance(x, argparse._SubParsersAction))
     cmds = []
+    by_cat = {c['id']: [] for c in saveops.CATEGORIES}
     for name, p in sub.choices.items():
         opts = [{'flags': x.option_strings or [x.dest], 'help': x.help} for x in p._actions
                 if x.help != argparse.SUPPRESS and not isinstance(x, argparse._HelpAction)]
-        cmds.append({'command': name, 'help': p.description, 'options': opts})
-    lines = [f'GTA 6 Save Forge {__version__}: commands'] + [f'  {c["command"]:<9} {c["help"]}' for c in cmds]
-    lines += ['', 'Details: gta6forge <command> --help']
-    return {'ok': True, 'version': __version__, 'commands': cmds, 'lines': lines}
+        cat = p.get_default('_cat') or 'power'
+        entry = {'command': name, 'category': cat, 'help': p.description, 'options': opts}
+        cmds.append(entry)
+        by_cat.setdefault(cat, []).append(entry)
+    lines = [f'GTA 6 Save Forge {__version__}: commands by category']
+    cats_out = []
+    for c in saveops.CATEGORIES:
+        items = by_cat.get(c['id']) or []
+        cats_out.append({'id': c['id'], 'title': c['title'], 'summary': c['summary'], 'commands': items})
+        lines.append(f'\n[{c["title"]}]')
+        lines += [f'  {x["command"]:<16} {x["help"]}' for x in items]
+    lines += ['', 'Details: gta6forge <command> --help | Full AI map: gta6forge capabilities']
+    return {'ok': True, 'version': __version__, 'categories': cats_out, 'commands': cmds, 'lines': lines}
 
 
 ROUTES = [
     ('restore', ('undo', 'restore', 'revert', 'roll back', 'rollback', 'put back'), 'gta6forge restore'),
+    ('looks', ('playermodel', 'player model', 'ped swap', 'mandy', 'vicki', 'valentina', 'sexyy', 'niko', 'npc swap', 'body slider', 'chest', 'butt', 'waist', 'thigh', 'npc dress'),
+     'gta6forge looks list --who lucia --category confirmed'),
+    ('salon', ('hair', 'hairstyle', 'barber', 'beard', 'tattoo', 'tattoos', 'nail', 'manicure', 'pedicure', 'brows', 'lashes'),
+     'gta6forge salon inspect'),
+    ('money', ('money', 'cash', 'bank', 'buckme', 'dollar', 'million', 'rich'), 'gta6forge money inspect'),
+    ('teleport', ('teleport', 'spawn', 'location', 'vice city', 'port gellhorn', 'leonida', 'coordinates'), 'gta6forge teleport list'),
+    ('garage', ('car', 'vehicle', 'garage', 'plate', 'siren', 'police car', 'part swap', 'turbo', 'nitrous'), 'gta6forge garage inspect'),
+    ('weapons', ('gun', 'weapon', 'ammo', 'grenade', 'consumable', 'attachment', 'scope', 'suppressor'), 'gta6forge weapons inspect'),
+    ('world', ('health', 'armour', 'armor', 'strength', 'muscle', 'stamina', 'cardio', 'weight', 'fog', 'map', 'radio', 'time of day', 'skills'),
+     'gta6forge world inspect'),
+    ('completion', ('100%', 'completion', 'trophy', 'trophies', 'cheat', 'cheats', 'award', 'collectible', 'stunt'), 'gta6forge completion inspect'),
+    ('capabilities', ('capabilities', 'what can', 'everything', 'all features'), 'gta6forge capabilities'),
+    ('inspect', ('inspect', 'summary', 'read save'), 'gta6forge inspect'),
     ('share', ('share', 'friend', 'code', 'codes', 'send to'), 'gta6forge share --preset lucia-curated'),
     ('capture', ('capture', 'copy my', 'save my outfits', 'backup my', 'back up my', 'export my'), 'gta6forge capture --name "My set"'),
     ('file', ('ps5', 'decrypted', 'local file', 'sarc'), 'gta6forge file C:\\path\\SARC0001'),
@@ -173,10 +514,10 @@ ROUTES = [
      'gta6forge catalog bandeau --colour black'),
     ('install', ('install', 'apply', 'upload', 'put in', 'unlock', 'add to my save', 'into my save', 'lock in', 'curated'),
      'gta6forge install --dry-run, then gta6forge install'),
-    ('doctor', ('broken', 'not working', 'error', 'health', 'check setup', 'doctor'), 'gta6forge doctor --live'),
+    ('doctor', ('broken', 'not working', 'error', 'health check', 'doctor'), 'gta6forge doctor --live'),
 ]
 GARMENT_HINTS = ('top', 'skirt', 'heels', 'dress', 'bikini', 'jacket', 'hoodie', 'boots', 'sarong', 'bandeau', 'bra', 'mini',
-                 'thong', 'shorts', 'blazer', 'bralette', 'stilettos', 'sneakers', 'outfit for', 'make', 'create', 'design')
+                 'thong', 'shorts', 'blazer', 'bralette', 'stilettos', 'sneakers', 'outfit for', 'make', 'create', 'design', 'nudist', 'lingerie')
 
 
 def run_plan(a):
@@ -186,10 +527,12 @@ def run_plan(a):
         if any(k in req for k in GARMENT_HINTS):
             route = ('make', (), f'gta6forge make "{" ".join(a.request)}"')
     if not route:
-        route = ('menu', (), 'gta6forge (the menu)')
+        route = ('capabilities', (), 'gta6forge capabilities')
     docs = {'make': ['README.md#make-an-outfit-from-words', 'skills/gta6-save-forge/SKILL.md'],
+            'looks': ['skills/gta6-save-forge/SKILL.md'],
             'install': ['README.md#install-the-curated-outfits'], 'preview': ['README.md#preview-limits']}
     avoid = {'install': ['GTA VI open on the Xbox (the cloud locks its saves)', 'the Save Garage app open at the same time'],
+             'looks': ['Continue/auto-resume on console: use Load Game on the edited slot', 'forgetting to test --dry-run first'],
              'make': ['pieces in knowledge/known-limits.json "dropped_from_saved_outfits"',
                       'trusting the 3D viewer for colours (README: Preview limits)'],
              'file': ['encrypted saves: Save Garage must decrypt them first']}
@@ -201,21 +544,27 @@ def run_plan(a):
 # ------------------------------------------------------------------ menu
 def run_menu(a):
     from . import commands as C
+    from . import saveops as S
     if not C.interactive():
         return run_guide(a)
     core.HUMAN = True
     st = C.settings()
     while True:
         print(f'\n  GTA 6 Save Forge {__version__}  -  default preset: {st["default_preset"]}\n')
-        print('   1  Install outfits into my Xbox cloud saves')
-        print('   2  Preview the outfits (3D, front and back)')
-        print('   3  Make a new outfit from a description (with preview)')
-        print('   4  List outfits in a preset')
-        print('   5  Presets: list, choose the default')
-        print('   6  Undo the last send (restore the cloud saves)')
-        print('   7  Capture my in-game outfits into a preset')
-        print('   8  Share codes for friends')
-        print('   9  Health check')
+        print('  [Outfits & Wardrobe]')
+        print('   1  Install preset into Xbox cloud saves (Lucia or Jason)')
+        print('   2  Preview outfits in 3D (front and back)')
+        print('   3  Make a new outfit from a description (Lucia or Jason)')
+        print('   4  List outfits in a preset / choose default')
+        print('   5  Capture in-game outfits or write share codes')
+        print('  [Playermodels, Body Sliders & Salon]')
+        print('   6  Browse NPC playermodels & 34 body sliders (looks)')
+        print('   7  Swap playermodel / apply body sliders (dry-run preview first)')
+        print('  [Gear, Garage, World & Completion]')
+        print('   8  Inspect local/cloud save summary across all categories')
+        print('   9  Show all 7 capability categories')
+        print('  10  Undo last Xbox cloud send (restore)')
+        print('  11  Health check (doctor --live)')
         print('   0  Exit')
         try:
             ch = input('\n  Pick a number: ').strip()
@@ -228,34 +577,49 @@ def run_menu(a):
             elif ch == '1':
                 only = input('  Which outfits? (Enter = all, or numbers like 1,3,7): ').strip() or None
                 dry = input('  Dry run first (shows what changes, sends nothing)? [Y/n]: ').strip().lower() in ('', 'y', 'yes')
-                r = C.cmd_install(ns(preset=None, only=only, saves=None, dry_run=dry, yes=False, wait=15))
+                r = C.cmd_install(ns(preset=None, who=None, only=only, saves=None, dry_run=dry, yes=False, wait=15))
             elif ch == '2':
                 only = input('  Which outfits? (Enter = all, or numbers like 1,3): ').strip() or None
-                r = C.cmd_preview(ns(preset=None, only=only, views=None, out=None))
+                r = C.cmd_preview(ns(preset=None, who=None, kind='outfit', key=None, ids=None, config=None, only=only, views=None, out=None))
             elif ch == '3':
-                print('  Describe the look, e.g.: black bandeau, black sarong, gold hoops, heels')
-                print('  (The base layer replaces the default underwear unless you ask for underwear or say "with underwear".)')
-                text = input('  > ').strip()
+                who = input('  Character [lucia/jason] (Enter = lucia): ').strip().lower() or 'lucia'
+                text = input('  Describe the look: ').strip()
                 if not text:
                     continue
-                r = C.cmd_make(ns(text=text, ids=None, name=None, under=None, avoid=None, add_to=None, save_it=False,
-                                  dry_run=False, no_preview=False, no_wardrobe=False, save=None))
+                r = C.cmd_make(ns(text=text, who=who, ids=None, name=None, under=None, avoid=None, variants=1,
+                                  add_to=None, save_it=False, dry_run=False, no_preview=False, no_wardrobe=False, save=None))
             elif ch == '4':
-                r = C.cmd_show(ns(preset=input('  Preset (Enter = default): ').strip() or None, wardrobe=False))
-            elif ch == '5':
                 r = C.cmd_presets(ns(default=None))
                 core.emit(r, False)
                 d = input('  New default (Enter = keep): ').strip()
                 if d:
                     r = C.cmd_presets(ns(default=d))
                     st = C.settings()
+            elif ch == '5':
+                mode = input('  [c]apture from cloud or [s]hare codes from preset? [c/s]: ').strip().lower()
+                if mode == 'c':
+                    who = input('  Character [lucia/jason] (Enter = lucia): ').strip().lower() or 'lucia'
+                    r = C.cmd_capture(ns(who=who, save=None, name=input('  Name for preset: ').strip() or None))
+                else:
+                    r = C.cmd_share(ns(preset=None, out=None))
             elif ch == '6':
-                r = C.cmd_restore(ns(yes=False))
+                r = S.cmd_looks(ns(looks_cmd='list', who=None, category='confirmed', query='', limit=30, refresh=False))
+                core.emit(r, False)
+                r = S.cmd_looks(ns(looks_cmd='sliders', cat=None))
             elif ch == '7':
-                r = C.cmd_capture(ns(save=None, name=input('  Name for the new preset: ').strip() or None))
+                who = input('  Character [lucia/jason] (Enter = lucia): ').strip().lower() or 'lucia'
+                preset = input('  Look preset id (e.g. mandy, vicki, hitman, or Enter to skip): ').strip() or None
+                sl_raw = input('  Sliders (space-separated slug=val, e.g. chest-volume=0.6, or Enter): ').strip()
+                sliders = sl_raw.split() if sl_raw else []
+                r = S.cmd_looks(ns(looks_cmd='apply', who=who, preset=preset, parts=None, own_skin=False,
+                                   slider=sliders, file=None, out=None, cloud=False, saves=None, dry_run=True, yes=False, wait=15))
             elif ch == '8':
-                r = C.cmd_share(ns(preset=None, out=None))
+                r = S.cmd_inspect(ns(file=None, cloud=False, save=None, sections=None))
             elif ch == '9':
+                r = S.cmd_capabilities(ns(live=False))
+            elif ch == '10':
+                r = C.cmd_restore(ns(yes=False))
+            elif ch == '11':
                 r = run_doctor(ns(live=True))
             else:
                 continue
@@ -268,11 +632,26 @@ def run_menu(a):
 
 
 # ------------------------------------------------------------------ main
+SAVEOPS_CMDS = {'capabilities', 'inspect', 'looks', 'salon', 'money', 'world', 'teleport',
+                'weapons', 'items', 'garage', 'completion', 'raw', 'patch', 'api'}
+
+
 def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    force_json = False
+    argv = []
+    seen_sep = False
+    for tok in raw_argv:
+        if tok == '--':
+            seen_sep = True
+            argv.append(tok)
+        elif not seen_sep and tok == '--json':
+            force_json = True
+        else:
+            argv.append(tok)
     ap = build_parser()
     a = ap.parse_args(argv)
-    as_json = a.json or not sys.stdout.isatty()
+    as_json = force_json or getattr(a, 'json', False) or not sys.stdout.isatty()
     core.HUMAN = not as_json
     if not a.cmd:
         a = ap.parse_args(['menu'] + argv)
@@ -286,6 +665,9 @@ def main(argv=None):
             r = run_guide(a)
         elif fn == 'plan':
             r = run_plan(a)
+        elif fn in SAVEOPS_CMDS:
+            from . import saveops
+            r = getattr(saveops, 'cmd_' + fn)(a)
         else:
             from . import commands
             r = getattr(commands, 'cmd_' + fn)(a)

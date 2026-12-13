@@ -1,9 +1,7 @@
-"""The forge's commands. Each takes parsed arguments and returns a dict: 'lines' for people, the rest for agents."""
-import json
+"""The forge's outfit & wardrobe commands. Each takes parsed arguments and returns a dict: 'lines' for people, the rest for agents."""
 import os
 import sys
 import time
-import urllib.parse
 from pathlib import Path
 
 from .core import Stop, load_json, say, workspace, write_json
@@ -66,15 +64,17 @@ def piece_names(o, items=None):
 
 
 # ------------------------------------------------------------------ plan one save
-def plan_save(c, outs, lim):
-    """-> (edit or None, notes): the outfitEditor edit putting outfits into Lucia's listed slots in wardrobe order."""
-    order = lim['lucia_display_order']['slots']
+def plan_save(c, outs, lim, who='lucia'):
+    """-> (edit or None, notes, used): outfitEditor edit putting outfits into character's listed slots in order."""
+    who = (who or 'lucia').lower()
+    order_key = 'jason_display_order' if who == 'jason' else 'lucia_display_order'
+    order = (lim.get(order_key) or lim['lucia_display_order'])['slots']
     worn = (c.get('current') or {}).get('slot')
     labels = {x['hash'] for x in c.get('labels') or []}
     notes, slots, edit = [], [s for s in c['slots'] if s.get('listed')], {}
     free = sorted((s for s in slots if s['slot'] != worn), key=lambda s: order.index(s['slot']) if s['slot'] in order else 99)
     if len(free) < len(slots):
-        notes.append('Lucia is wearing one of her saved outfits, so that slot is left alone: change into another outfit '
+        notes.append(f'{who.title()} is wearing one of their saved outfits, so that slot is left alone: change into another outfit '
                      'in game and run this again to fill it')
     if len(outs) > len(free):
         notes.append(f'only {len(free)} free slots: the last {len(outs) - len(free)} outfit(s) are left out')
@@ -82,7 +82,7 @@ def plan_save(c, outs, lim):
     for s, o in zip(free, outs):
         label = o.get('label', presets.GENERIC_LABEL)
         if label not in labels:
-            label = presets.GENERIC_LABEL                                  # a name this save doesn't know: "Outfit"
+            label = presets.GENERIC_LABEL
         flag = o.get('flag', 0)
         if flag not in (0, s.get('flag')):
             flag = 0
@@ -90,48 +90,50 @@ def plan_save(c, outs, lim):
         have = [[k['id'], k['state']] for k in s.get('kits') or []]
         used[s['slot']] = o
         if have == kits and s.get('label') == label and s.get('flag') == flag:
-            continue                                                       # already exactly this outfit
+            continue
         edit[s['slot']] = {'kits': kits, 'label': label, 'flag': flag, 'allowUnwritten': True}
     if not edit:
         return None, notes + ['already has this set'], used
     ack = any(used[k].get('acknowledgeState') for k in edit)
-    return {'lucia': {'slots': edit, 'acknowledgeUnverified': ack}}, notes, used
+    return {who: {'slots': edit, 'acknowledgeUnverified': ack}}, notes, used
 
 
-def check_and_trim(e, file, edit, used, notes):
-    """Ask Save Garage to check the edit. A refused garment drops only the outfit(s) holding it, then it checks again."""
-    while edit and edit['lucia']['slots']:
+def check_and_trim(e, file, edit, used, notes, who='lucia'):
+    """Ask Save Garage to check the edit. A refused garment drops only the outfit(s) holding it, then checks again."""
+    who = (who or 'lucia').lower()
+    while edit and edit[who]['slots']:
         r = e.post('/api/outfit-editor/check', {'file': file, 'edit': edit})
         if not r.get('refused'):
             return edit
         bad = r.get('detail')
-        hit = [sl for sl, v in edit['lucia']['slots'].items() if bad and any(k[0] == bad for k in v['kits'])]
+        hit = [sl for sl, v in edit[who]['slots'].items() if bad and any(k[0] == bad for k in v['kits'])]
         if not hit:
             raise Stop(f'Save Garage refused the edit: {r["refused"]} {r.get("field") or ""} {bad or ""}'.strip(), code=r['refused'])
         for sl in hit:
             notes.append(f'left out "{used[sl].get("name")}": Save Garage refused {bad} ({r["refused"]})')
-            del edit['lucia']['slots'][sl]
+            del edit[who]['slots'][sl]
     return None
 
 
 # ------------------------------------------------------------------ install (Xbox cloud)
 def cmd_install(a):
     p, path = presets.load(preset_arg(a))
+    who = (getattr(a, 'who', None) or p.get('character') or 'lucia').lower()
     outs = pick_outfits(p, a.only)
     lim = catalog.limits()
-    lines = [f'Installing "{p.get("name")}" ({len(outs)} outfits) into Lucia\'s saved outfits:']
+    lines = [f'Installing "{p.get("name")}" ({len(outs)} {who.title()} outfits) into saved outfits:']
     lines += [f'  {i:2}. {o.get("name", "Outfit")}' for i, o in enumerate(outs, 1)]
     for ln in lines:
         say(ln)
     say('\nClose GTA VI on the Xbox (fully quit, not Quick Resume) before going on.')
     confirm = a.yes or (not a.dry_run and interactive())
     if not a.dry_run and not a.yes and not interactive():
-        a.dry_run = True                                  # nobody to ask: show the plan, send nothing
+        a.dry_run = True
         lines.append('No terminal to confirm in and no --yes: ran as a dry run.')
     results = []
-    for attempt in (1, 2):                                # once more if the cloud changed while we worked
+    for attempt in (1, 2):
         try:
-            results = _install_once(a, outs, lim, results, confirm)
+            results = _install_once(a, outs, lim, results, confirm, who=who)
             break
         except Stop as s:
             if s.code == 'xbox_cloud_changed' and attempt == 1:
@@ -152,10 +154,10 @@ def cmd_install(a):
                   'If a helmet or mask comes off: put the outfit in a car trunk and change from the trunk.']
     elif not any(r.get('cancelled') for r in results):
         lines.append('\nNothing to send: every save already has this set.')
-    return {'ok': True, 'preset': str(path), 'dryRun': a.dry_run, 'saves': results, 'sent': sent, 'lines': lines}
+    return {'ok': True, 'character': who, 'preset': str(path), 'dryRun': a.dry_run, 'saves': results, 'sent': sent, 'lines': lines}
 
 
-def _install_once(a, outs, lim, results, confirm):
+def _install_once(a, outs, lim, results, confirm, who='lucia'):
     results = []
     with sg.Engine() as e:
         sel, slots, saves = sg.xbox_open(e)
@@ -169,24 +171,24 @@ def _install_once(a, outs, lim, results, confirm):
             info = saves.get(name, {})
             title = f'{name} ({info.get("title", "?")}, saved {str(info.get("savedAt", "?"))[:16]})'
             try:
-                c = sg.lucia(e, file)
+                c = sg.character_outfits(e, file, who=who)
             except Stop as s:
                 results.append({'save': title, 'result': f'skipped: {s}', 'notes': []})
                 continue
             if name == newest:
-                catalog.save_snapshot(catalog.snapshot(c, name))           # keeps the maker's wardrobe current
-            edit, notes, used = plan_save(c, outs, lim)
+                catalog.save_snapshot(catalog.snapshot(c, name, who=who), who=who)
+            edit, notes, used = plan_save(c, outs, lim, who=who)
             if edit:
-                edit = check_and_trim(e, file, edit, used, notes)
+                edit = check_and_trim(e, file, edit, used, notes, who=who)
             if not edit:
                 results.append({'save': title, 'result': 'no change', 'notes': notes})
                 continue
-            n = len(edit['lucia']['slots'])
+            n = len(edit[who]['slots'])
             if not a.dry_run:
                 e.job('/api/patch', {'slot': file, 'selectionId': sel, 'outfitEditor': edit}, f'Writing {name}')
                 changed.append(name)
             results.append({'save': title, 'result': f'{n} outfit slot(s) {"would change" if a.dry_run else "written"}',
-                            'notes': notes, 'slots': list(edit['lucia']['slots']), 'name': name})
+                            'notes': notes, 'slots': list(edit[who]['slots']), 'name': name})
         if a.dry_run or not changed:
             return results
         if not a.yes:
@@ -230,14 +232,15 @@ def cmd_restore(a):
 
 
 def cmd_capture(a):
+    who = (getattr(a, 'who', None) or 'lucia').lower()
     with sg.Engine() as e:
         sel, slots, saves = sg.xbox_open(e)
         pick = a.save.upper() if a.save else max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
         sl = next((x for x in slots if sg.slot_name(x['file']) == pick), None)
         if not sl:
             raise Stop(f'No cloud save {pick}.', fix=f'Saves: {", ".join(saves)}', code='no_save')
-        c = sg.lucia(e, sl['file'])
-        catalog.save_snapshot(catalog.snapshot(c, pick))
+        c = sg.character_outfits(e, sl['file'], who=who)
+        catalog.save_snapshot(catalog.snapshot(c, pick, who=who), who=who)
     outs = []
     for s in c['slots']:
         if not s.get('listed') or s.get('empty'):
@@ -246,25 +249,26 @@ def cmd_capture(a):
                      'kits': [[k['id'], k['state']] for k in s['kits']],
                      'pieces': {k['id']: (k.get('label') or k.get('name') or '?')[:100] for k in s['kits']}})
     if not outs:
-        raise Stop(f'{pick} has no saved outfits for Lucia.', code='no_outfits')
-    p = presets.new(a.name or f'Captured from {pick}', 'Outfits in wardrobe order.')
+        raise Stop(f'{pick} has no saved outfits for {who.title()}.', code='no_outfits')
+    p = presets.new(a.name or f'Captured {who} from {pick}', 'Outfits in wardrobe order.', character=who)
     p['outfits'] = outs[:10]
     path = presets.save_user(p)
-    return {'ok': True, 'preset': str(path), 'outfits': len(p['outfits']),
-            'lines': [f'Wrote {len(p["outfits"])} outfits from {pick} to {path}']}
+    return {'ok': True, 'character': who, 'preset': str(path), 'outfits': len(p['outfits']),
+            'lines': [f'Wrote {len(p["outfits"])} {who.title()} outfits from {pick} to {path}']}
 
 
 def cmd_share(a):
     p, path = presets.load(preset_arg(a))
     stem = Path(a.out) if a.out else workspace() / 'share' / path.stem
     f, c = presets.share_files(p, stem)
-    return {'ok': True, 'file': str(f), 'codes': str(c),
+    return {'ok': True, 'character': p.get('character', 'lucia'), 'file': str(f), 'codes': str(c),
             'lines': [f'Save Garage outfit file: {f}', f'Share codes: {c}',
                       'Friends add them in Save Garage: Outfit editor > Import a shared outfit (any platform).']}
 
 
 def cmd_file(a):
     p, _ = presets.load(preset_arg(a))
+    who = (getattr(a, 'who', None) or p.get('character') or 'lucia').lower()
     outs = pick_outfits(p, a.only)
     src = Path(a.path)
     if not src.is_file():
@@ -272,10 +276,10 @@ def cmd_file(a):
     lim = catalog.limits()
     with sg.Engine() as e:
         sel, file = sg.open_local(e, src)
-        c = sg.lucia(e, file)
-        edit, notes, used = plan_save(c, outs, lim)
+        c = sg.character_outfits(e, file, who=who)
+        edit, notes, used = plan_save(c, outs, lim, who=who)
         if edit:
-            edit = check_and_trim(e, file, edit, used, notes)
+            edit = check_and_trim(e, file, edit, used, notes, who=who)
         if not edit:
             return {'ok': True, 'changed': 0, 'notes': notes, 'lines': notes + ['Nothing to change.']}
         e.job('/api/patch', {'slot': file, 'selectionId': sel, 'outfitEditor': edit}, 'Writing the save')
@@ -283,28 +287,40 @@ def cmd_file(a):
         out = Path(a.out) if a.out else src.with_name(src.name + '-outfits')
         out.write_bytes(data)
         e.post('/api/local-close', {'selectionId': sel})
-    n = len(edit['lucia']['slots'])
-    return {'ok': True, 'changed': n, 'out': str(out), 'notes': notes,
-            'lines': [f'  - {x}' for x in notes] + [f'Wrote {n} outfit slot(s): {out}']}
+    n = len(edit[who]['slots'])
+    return {'ok': True, 'character': who, 'changed': n, 'out': str(out), 'notes': notes,
+            'lines': [f'  - {x}' for x in notes] + [f'Wrote {n} {who.title()} outfit slot(s): {out}']}
 
 
 # ------------------------------------------------------------------ preview, make, catalog
 def cmd_preview(a):
-    p, path = presets.load(preset_arg(a))
-    outs = pick_outfits(p, a.only)
     from . import preview
-    items = None
-    try:
-        items = catalog.catalogue()
-    except Stop:
-        pass
-    shots = [{'title': f'{i}. {o.get("name", "Outfit")}', 'ids': [k[0] for k in o['kits']],
-              'sub': ', '.join(n for n in piece_names(o, items) if not n.startswith('Base layer'))}
-             for i, o in zip(_numbers(p, a.only), outs)]
-    out = Path(a.out) if a.out else workspace() / 'previews' / f'{path.stem}-{time.strftime("%Y%m%d-%H%M%S")}.jpg'
-    r = preview.render(shots, out, views=tuple(a.views.split(',')) if a.views else tuple(settings()['views']))
+    kind = (getattr(a, 'kind', None) or 'outfit').lower()
+    who = (getattr(a, 'who', None) or 'lucia').lower()
+    key = getattr(a, 'key', None) or getattr(a, 'ids', None)
+    views = tuple(a.views.split(',')) if getattr(a, 'views', None) else tuple(settings()['views'])
+    if key:
+        shots = [{'title': f'{kind.title()} {key}', 'key': key, 'sub': f'{who.title()} ({kind})',
+                  'who': who, 'kind': kind, 'config': getattr(a, 'config', None)}]
+        stem = f'{kind}-{who}'
+    else:
+        p, path = presets.load(preset_arg(a))
+        who = (getattr(a, 'who', None) or p.get('character') or 'lucia').lower()
+        outs = pick_outfits(p, a.only)
+        items = None
+        try:
+            items = catalog.catalogue(who=who)
+        except Stop:
+            pass
+        shots = [{'title': f'{i}. {o.get("name", "Outfit")}', 'ids': [k[0] for k in o['kits']],
+                  'sub': ', '.join(n for n in piece_names(o, items) if not n.startswith(('Base layer', 'Nudist base'))),
+                  'who': who, 'kind': kind}
+                 for i, o in zip(_numbers(p, a.only), outs)]
+        stem = path.stem
+    out = Path(a.out) if a.out else workspace() / 'previews' / f'{stem}-{time.strftime("%Y%m%d-%H%M%S")}.jpg'
+    r = preview.render(shots, out, views=views, who=who, kind=kind)
     open_file(r['sheet'])
-    return dict(r, ok=True, lines=[f'Preview: {r["sheet"]} ({r["seconds"]} s, {len(r["pictures"])} outfits)']
+    return dict(r, ok=True, lines=[f'Preview: {r["sheet"]} ({r["seconds"]} s, {len(r["pictures"])} item(s))']
                 + [f'  problem: {x["outfit"]}: {x["problem"]}' for x in r['problems']]
                 + ['The 3D viewer draws a few things the game does not: README > Preview limits.'])
 
@@ -317,31 +333,40 @@ def _numbers(p, only):
 
 def cmd_make(a):
     from . import maker
-    items = catalog.catalogue()
-    ward = catalog.wardrobe(save=a.save) if not a.no_wardrobe else None
+    who = (getattr(a, 'who', None) or 'lucia').lower()
+    items = catalog.catalogue(who=who)
+    ward = catalog.wardrobe(save=a.save, who=who) if not a.no_wardrobe else None
     st = settings()
-    target = a.add_to or 'my-outfits'
+    default_target = 'my-outfits' if who == 'lucia' else 'jason-outfits'
+    target = a.add_to or default_target
     try:
         tp, tpath = presets.load(target)
     except Stop:
-        tp, tpath = presets.new('My outfits' if target == 'my-outfits' else target), None
+        title = 'My outfits' if target == 'my-outfits' else ('Jason outfits' if target == 'jason-outfits' else target)
+        tp, tpath = presets.new(title, character=who), None
     used = {o.get('label') for o in tp['outfits']}
     ids = [x for x in (a.ids or '').replace(' ', '').split(',') if x] or None
+    variants = max(1, int(getattr(a, 'variants', 1) or 1))
     r = maker.make(a.text or '', items, ward, ids=ids, name=a.name, used_labels=used,
                    avoid=[w.lower() for w in (st.get('avoid') or []) + (a.avoid.split(',') if a.avoid else [])],
-                   under=a.under)
+                   under=a.under, who=who, variants=variants)
     o = r['outfit']
-    lines = [f'Outfit: {o["name"]}', f'Name in game: {r["labelName"]}', 'Pieces:']
+    lines = [f'Outfit ({who.title()}): {o["name"]}', f'Name in game: {r["labelName"]}', 'Pieces:']
     lines += [f'  {p["id"]}  {p["name"]}' for p in r['pieces']]
     lines += [f'  ! {w}' for w in r['warnings']]
     res = dict(r, ok=True)
     if not a.no_preview:
         from . import preview
-        out = workspace() / 'previews' / f'make-{time.strftime("%Y%m%d-%H%M%S")}.jpg'
+        out = workspace() / 'previews' / f'make-{who}-{time.strftime("%Y%m%d-%H%M%S")}.jpg'
         try:
-            pv = preview.render([{'title': r['labelName'] or 'Outfit', 'ids': [k[0] for k in o['kits']],
-                                  'sub': ', '.join(p['name'] for p in r['pieces'] if not (p['name'] or '').startswith('Base layer'))}],
-                                out, views=('front', 'back'))
+            shots = []
+            for idx, vr in enumerate(r.get('variants') or [r], 1):
+                vo = vr['outfit']
+                title = (f'V{idx}: ' if variants > 1 else '') + (vr['labelName'] or 'Outfit')
+                shots.append({'title': title, 'ids': [k[0] for k in vo['kits']],
+                              'sub': ', '.join(p['name'] for p in vr['pieces'] if not (p['name'] or '').startswith(('Base layer', 'Nudist base'))),
+                              'who': who, 'kind': 'outfit'})
+            pv = preview.render(shots, out, views=('front', 'back'), who=who)
             res['preview'] = pv
             lines.append(f'Preview: {pv["sheet"]}')
             open_file(pv['sheet'])
@@ -349,6 +374,9 @@ def cmd_make(a):
             res['previewError'] = {'code': s.code, 'message': str(s), 'fix': s.fix}
             lines.append(f'No preview: {s} {s.fix}')
     if a.save_it or (not a.dry_run and interactive() and _ask(f'Add it to "{tp["name"]}"? [Y/n] ')):
+        if tp.get('character', 'lucia') != who:
+            raise Stop(f'Preset "{tp["name"]}" is for {tp.get("character")}, not {who}.',
+                       fix=f'Use --add-to {who}-outfits.', code='bad_args')
         if len(tp['outfits']) >= 10:
             raise Stop(f'"{tp["name"]}" already holds 10 outfits.', fix='Use --add-to <another preset name>.', code='preset_full')
         tp['outfits'].append(o)
@@ -356,7 +384,7 @@ def cmd_make(a):
         res['savedTo'] = str(saved)
         lines.append(f'Added as outfit {len(tp["outfits"])} of {saved.stem}. Install it: gta6forge install --preset {saved.stem}')
     elif not a.save_it:
-        lines.append('Not saved. Add --save to keep it (into "my-outfits", or --add-to <preset>).')
+        lines.append(f'Not saved. Add --save to keep it (into "{target}", or --add-to <preset>).')
     res['lines'] = lines
     return res
 
@@ -369,19 +397,32 @@ def _ask(q):
 
 
 def cmd_catalog(a):
-    items = catalog.catalogue(refresh=a.refresh)
-    ward = catalog.wardrobe(refresh=a.refresh) if (a.refresh or a.owned) else catalog.wardrobe()
+    who = (getattr(a, 'who', None) or 'lucia').lower()
+    items = catalog.catalogue(refresh=a.refresh, who=who)
+    ward_who = 'lucia' if who == 'all' else who
+    ward = catalog.wardrobe(refresh=a.refresh, who=ward_who) if (a.refresh or a.owned) else catalog.wardrobe(who=ward_who)
+    costume_flag = True if getattr(a, 'costume', False) else None
     found = catalog.search(items, a.text or '', cat=a.cat, colour=a.colour, owned=True if a.owned else None, ward=ward,
-                           limit=a.limit)
-    lines = [f'{len(found)} of {len(items)} Lucia garments' + (f' (wardrobe from {ward["source"]})' if ward else '')]
+                           limit=a.limit, nsfw=bool(getattr(a, 'nsfw', False)), costume=costume_flag)
+    lines = [f'{len(found)} of {len(items)} {who.title()} garments' + (f' (wardrobe from {ward["source"]})' if ward else '')]
     lines += [f'  {x["id"]}  {x["cat"]:<10} {"owned " if x["owned"] else "      "}{x["name"]}' for x in found]
-    return {'ok': True, 'count': len(found), 'garments': found, 'wardrobe': (ward or {}).get('source'), 'lines': lines}
+    return {'ok': True, 'character': who, 'count': len(found), 'garments': found, 'wardrobe': (ward or {}).get('source'), 'lines': lines}
+
+
+def cmd_outfits_builtin(a):
+    found = catalog.builtin_outfits(refresh=a.refresh, who=a.who, query=a.text or '', group=a.group, limit=a.limit)
+    lines = [f'{len(found)} built-in / modded outfits']
+    for x in found:
+        exp = ' [exp]' if x.get('experimental') else ''
+        lines.append(f'  {x["id"]:<22} {x["who"]:<6} [{x["group"]:<7}]{exp} {x["name"]} ({len(x.get("kits") or [])} pieces)')
+    return {'ok': True, 'count': len(found), 'outfits': found, 'lines': lines}
 
 
 def cmd_show(a):
     p, path = presets.load(preset_arg(a))
-    labels = catalog.labels(catalog.wardrobe() if a.wardrobe else None)
-    lines = [f'{p.get("name")} ({path.stem}): {len(p["outfits"])} outfits', p.get('note') or '']
+    who = p.get('character', 'lucia')
+    labels = catalog.labels(catalog.wardrobe(who=who) if a.wardrobe else None)
+    lines = [f'{p.get("name")} ({path.stem}, {who}): {len(p["outfits"])} outfits', p.get('note') or '']
     for i, o in enumerate(p['outfits'], 1):
         lines.append(f'{i:2}. {labels.get(o.get("label"), "Outfit")}: {o.get("name")}')
         lines += [f'      {g}  {(o.get("pieces") or {}).get(g, "")}' for g, _ in o['kits']]
@@ -397,6 +438,6 @@ def cmd_presets(a):
     lst = presets.listing()
     for x in lst:
         x['default'] = x['id'] == st['default_preset']
-    lines = [f'{"*" if x.get("default") else " "} {x["id"]:<24} {x.get("outfits", "?")} outfits  {x.get("name") or x.get("problem")}'
+    lines = [f'{"*" if x.get("default") else " "} {x["id"]:<24} {x.get("character","?"):<6} {x.get("outfits", "?")} outfits  {x.get("name") or x.get("problem")}'
              for x in lst] + ['(* = default; change it with: gta6forge presets --default <id>)']
     return {'ok': True, 'presets': lst, 'default': st['default_preset'], 'lines': lines}

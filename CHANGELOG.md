@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- **7 categorized capability areas** (`gta6forge capabilities` and categorized `gta6forge guide` / menu): Outfits & Wardrobe, Playermodels & Body Sliders, Salon & Style, Money/Weapons/Items, Garage & Vehicles, World/Physique/Teleport, Completion/Trophies/Power Tools.
+- **"What You Get / What to Expect" envelope** on every mutating command: clear summary of changes, evidence tier (`tested`, `experimental-confirmed`, `experimental-untested`), console/game expectations, backup/undo notes, and safe `--dry-run` / `--file` / `--cloud` targeting.
+- **Playermodels, NPC Swaps & 34 Body Sliders (`looks`):**
+  - 1,306 Save Garage `charLooks` presets (`confirmed` Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nicole, Andrea, Dre'Quan; `nudist`, `club_beach`, `story`, `ambient`) with automatic restore-snapshot backups in `workspace/look-backups/`.
+  - All 34 `bodysliders.json` sliders (`chest-volume`, `chest-height`, `chest-lift`, `butt-shape`, `hip-height`, `thigh-upper-width`, 14 muscle sliders, 12 weight sliders, 3 extra controls) usable standalone or stacked with an NPC look.
+  - `looks dress` (`npcDress`), `looks glitch` & `looks glitch-catalog` (`mmChar` raw look-kit glitches and `PlayerPed` model swaps).
+- **Dual-character Outfits & NSFW/Nudist Support (Lucia + Jason):**
+  - Full 5,440-garment catalog (`--who lucia|jason|all`, `--nsfw`, `--costume`), 443 built-in game outfits + modded/tryhard/costume looks (`outfits-builtin`), Jason presets & `SG1-J-...` share codes, Jason nudist base layer (`5de8bb60`), and `make --variants N`.
+- **Full Save Garage 1.60.0 Coverage:**
+  - `salon` (`inspect`, `barber`, `story-hair`, `tattoos`, `nails`), `money` (`inspect`, `set`), `weapons` (`inspect`, `add`, `gear`), `items` (`search` 7,045 items, `code`, `add`, `remove-clothing`, `remove-cosmetics`, `equip`, `repair`), `garage` (`inspect`, `mods`, `partswap`, `presets`, `share`, `import`, `edit`), `world` (`inspect`, `set`), `teleport` (`list`, `ground`, `go`), `completion` (`inspect`, `export`, `apply`), `inspect`, `raw` (`browse`, `patch`), atomic `patch`, and `api` passthrough.
+- **3D Previews (`preview`):** extended headless GPU viewer to Jason outfits, single garments, vehicles, and weapons (`--kind`, `--who`, `--key`).
+
 ## 0.1.2
 
 - `SHA256SUMS.txt` now uses LF line endings, so `sha256sum -c` works unmodified on Linux and macOS (0.1.1 shipped CRLF sums from the Windows build).

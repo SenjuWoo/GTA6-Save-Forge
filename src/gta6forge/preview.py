@@ -216,9 +216,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 for(let i=0;i<80 && !document.querySelector('[data-act]');i++) await sleep(250);
 const help=document.querySelector('[data-act="go"][data-view="help"]')||[...document.querySelectorAll('button,a')].find(e=>/^(Help|Hilfe|Aide|Ayuda|Ajuda|Aiuto)$/.test(e.textContent.trim()));
 if(help) help.click();
-let ok=false;
-for(let i=0;i<120;i++){ if(performance.getEntriesByType('resource').some(e=>/assets3d\/manifest\.json/.test(e.name)&&e.responseEnd>0)){ok=true;break;} await sleep(500);}
-await sleep(2500);
+let ok=false, mAt=0;
+for(let i=0;i<180;i++){
+  const ents=performance.getEntriesByType('resource');
+  if(!mAt && ents.some(e=>/assets3d\/(?:g\/[^/]+\/)?manifest\.json/.test(e.name)&&e.responseEnd>0)) mAt=Date.now();
+  if(mAt && (ents.some(e=>/assets3d\/.*carpics\/manifest\.json/.test(e.name)&&e.responseEnd>0) || Date.now()-mAt>8000)){ok=true;break;}
+  await sleep(300);
+}
+await sleep(1500);
 const gl=document.createElement('canvas').getContext('webgl2');
 let gpu='';
 try{const x=gl.getExtension('WEBGL_debug_renderer_info'); gpu=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER));}catch(e){}
@@ -229,8 +234,10 @@ OPEN = r'''
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 document.querySelector('dialog.m3d[open]')?.close();
 let b=document.getElementById('g6f-open');
-if(!b){b=document.createElement('button'); b.id='g6f-open'; b.type='button'; b.dataset.act='m3d'; b.dataset.kind='outfit';
- b.dataset.who='lucia'; b.dataset.sub='Lucia'; b.style.cssText='position:fixed;top:0;left:0;opacity:0;z-index:-1'; document.body.appendChild(b);}
+if(!b){b=document.createElement('button'); b.id='g6f-open'; b.type='button'; b.dataset.act='m3d';
+ b.style.cssText='position:fixed;top:0;left:0;opacity:0;z-index:-1'; document.body.appendChild(b);}
+b.dataset.kind=%(kind)s; b.dataset.who=%(who)s; b.dataset.sub=%(sub)s;
+if(%(config)s){b.dataset.config=%(config)s;}else{delete b.dataset.config;}
 b.dataset.key=%(key)s; b.dataset.title=%(title)s; b.click();
 let d=null;
 for(let i=0;i<240;i++){ d=document.querySelector('dialog.m3d[open]');
@@ -242,7 +249,7 @@ const q=d.querySelector('[data-m3d-q]');
 if(q && q.value!=='hd' && %(hd)s){ q.value='hd'; q.dispatchEvent(new Event('change',{bubbles:true}));
   await sleep(500); for(let i=0;i<240;i++){ const z=d.querySelector('[data-m3d="in"]'), st=d.querySelector('.m3d-status'); if(z && !z.disabled && st && st.hidden) break; await sleep(250);} }
 d.style.maxWidth='none'; d.style.width='980px'; d.style.maxHeight='none';
-const c=d.querySelector('canvas'), p=c.parentElement; p.style.height='1150px'; p.style.maxHeight='none'; p.style.aspectRatio='auto';
+const c=d.querySelector('canvas'), p=c.parentElement; p.style.height=%(ch)s; p.style.maxHeight='none'; p.style.aspectRatio='auto';
 window.dispatchEvent(new Event('resize')); await sleep(1500);
 for(let n=0;n<%(zoom)d;n++){ d.querySelector('[data-m3d="out"]').click(); await sleep(700);} await sleep(800);
 const r=c.getBoundingClientRect();
@@ -256,14 +263,14 @@ for(let n=0;n<%(n)d;n++){ t.click(); await sleep(450);} await sleep(1200); retur
 '''
 
 SHEET = r'''
-const L=%(items)s, cols=%(cols)d;
+const L=%(items)s, cols=%(cols)d, cropW=%(cropw)f;
 const ims=await Promise.all(L.map(async it=>Promise.all(it.shots.map(async s=>{const im=new Image(); im.src='data:image/png;base64,'+s; await im.decode(); return im;}))));
 const per=ims[0].length, TW=%(tw)d, TH=%(th)d, HD=78, FT=34;
 const rows=Math.ceil(L.length/cols); const cv=document.createElement('canvas');
 cv.width=TW*per*Math.min(cols,L.length); cv.height=(TH+HD)*rows+FT;
 const g=cv.getContext('2d'); g.fillStyle='#14121c'; g.fillRect(0,0,cv.width,cv.height);
 L.forEach((it,j)=>{const x0=(j%%cols)*TW*per, y=Math.floor(j/cols)*(TH+HD);
-  ims[j].forEach((im,k)=>{const sw=im.width*0.62, sx=(im.width-sw)/2; g.drawImage(im,sx,0,sw,im.height,x0+k*TW,y+HD,TW,TH);});
+  ims[j].forEach((im,k)=>{const sw=im.width*cropW, sx=(im.width-sw)/2; g.drawImage(im,sx,0,sw,im.height,x0+k*TW,y+HD,TW,TH);});
   g.fillStyle='#fff'; g.font='bold 24px Segoe UI, sans-serif'; g.fillText(it.title, x0+12, y+31, TW*per-24);
   g.fillStyle='#b9b4d0'; g.font='15px Segoe UI, sans-serif'; g.fillText(it.sub||'', x0+12, y+60, TW*per-24);});
 g.fillStyle='#8a86a0'; g.font='16px Segoe UI, sans-serif';
@@ -278,10 +285,9 @@ def _shot(cdp):
                   " return c.toDataURL('image/png').split(',')[1];", timeout=30)
 
 
-def render(outfits, out, views=('front', 'back'), cols=None, hd=True, e=None):
-    """Render outfits [{'title', 'ids': [garment ids], 'sub': 'piece names'}] to one contact sheet at out (.jpg) plus
-    one picture each. Uses engine e when given, else starts one. Returns {'sheet', 'pictures', 'gpu', 'quality',
-    'problems', 'seconds'}."""
+def render(outfits, out, views=('front', 'back'), cols=None, hd=True, e=None, who='lucia', kind='outfit'):
+    """Render items [{'title', 'ids': [garment ids] | 'key': str, 'sub': str, 'who'?, 'kind'?, 'config'?}]
+    to one contact sheet at out (.jpg) plus one picture each. Supports kind: outfit | garment | vehicle | weapon."""
     exe = find_browser()
     if not exe:
         raise Stop('No Chromium browser for previews (Edge, Chrome, Chromium or Brave).', code='preview_unavailable',
@@ -294,13 +300,15 @@ def render(outfits, out, views=('front', 'back'), cols=None, hd=True, e=None):
     if own:
         e = sg.Engine().__enter__()
     try:
-        return _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info, t0)
+        return _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info, t0, who=who, kind=kind)
     finally:
         if own:
             e.__exit__(None, None, None)
 
 
-def _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info, t0):
+def _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info, t0, who='lucia', kind='outfit'):
+    wide = kind in ('vehicle', 'weapon')
+    tw, th, cropw, ch, zoom = (680, 480, 0.94, '820px', 1) if wide else (420, 780, 0.62, '1150px', 2)
     with Browser(exe) as b:
         cdp = b.cdp
         cdp.call('Page.enable')
@@ -324,8 +332,21 @@ def _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info,
                        fix='Check the internet connection (3D models come from Save Garage\'s assets), then try again.')
         for o in outfits:
             say(f'  rendering {o["title"]}')
-            box = cdp.js(OPEN % {'key': json.dumps(','.join(o['ids'])), 'title': json.dumps(o['title']),
-                                 'hd': 'true' if hd else 'false', 'zoom': 2}, timeout=120) or {}
+            o_who = (o.get('who') or who or 'lucia').lower()
+            o_kind = o.get('kind') or kind or 'outfit'
+            o_key = o.get('key') or ','.join(o.get('ids') or [])
+            o_cfg = o.get('config') or ''
+            box = cdp.js(OPEN % {
+                'kind': json.dumps(o_kind),
+                'who': json.dumps(o_who),
+                'sub': json.dumps(o_who.title()),
+                'config': json.dumps(str(o_cfg)),
+                'key': json.dumps(o_key),
+                'title': json.dumps(o['title']),
+                'hd': 'true' if hd else 'false',
+                'ch': json.dumps(ch),
+                'zoom': zoom,
+            }, timeout=120) or {}
             if box.get('error'):
                 problems.append({'outfit': o['title'], 'problem': box['error']})
                 continue
@@ -341,11 +362,11 @@ def _render(e, exe, outfits, out, views, cols, hd, turns, items, problems, info,
         if not items:
             raise Stop('No outfit rendered.', code='preview_failed', fix=json.dumps(problems))
         c = cols or (2 if len(items) > 1 else 1)
-        data = cdp.js(SHEET % {'items': json.dumps(items), 'cols': c, 'tw': 420, 'th': 780}, timeout=120)
+        data = cdp.js(SHEET % {'items': json.dumps(items), 'cols': c, 'tw': tw, 'th': th, 'cropw': cropw}, timeout=120)
         out.write_bytes(base64.b64decode(data))
         pics = []
         for i, it in enumerate(items):
-            one = cdp.js(SHEET % {'items': json.dumps([it]), 'cols': 1, 'tw': 420, 'th': 780}, timeout=60)
+            one = cdp.js(SHEET % {'items': json.dumps([it]), 'cols': 1, 'tw': tw, 'th': th, 'cropw': cropw}, timeout=60)
             p = out.with_name(f'{out.stem}-{i + 1:02d}.jpg')
             p.write_bytes(base64.b64decode(one))
             pics.append(str(p))

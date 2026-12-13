@@ -1,13 +1,11 @@
-"""Lucia's garment catalogue and your wardrobe, read from the installed Save Garage.
+"""Garment catalogues, built-in/modded outfits, and private wardrobes (Lucia & Jason), read from Save Garage.
 
-catalogue: every garment Save Garage knows for Lucia (GET /api/garments), with its shop name, colour, type, category and
-           wardrobe slot. Cached per Save Garage version in workspace/cache/ (no save needed).
-wardrobe:  what one story save says about Lucia: garments she owns, the states each garment was seen in, the state of a
-           never-worn colour (from its model's other colours), the outfit names the save offers. Read from a decrypted
-           save (the newest copy Save Garage kept, or a file you name) and cached in workspace/cache/wardrobe.json.
-           It is private (it describes your save) and never leaves the workspace.
+catalogue: every garment Save Garage knows for Lucia and Jason (GET /api/garments), cached once per Save Garage version
+           in workspace/cache/.
+builtin_outfits: Save Garage's 443 game outfits plus modded/tryhard/costume looks (/api/modded-looks), cached per version.
+wardrobe:  what one story save says about Lucia or Jason: owned garments, seen states, modelStates, guessStates, labels.
+           Cached in workspace/cache/wardrobe.json (Lucia) and workspace/cache/wardrobe-jason.json (Jason).
 """
-import json
 import re
 import time
 from pathlib import Path
@@ -16,37 +14,142 @@ from .core import KNOWLEDGE, Stop, load_json, say, workspace, write_json
 from . import sg
 
 READABLE = re.compile(r'^(?P<shop>[^(,]+?)\s*(?:\((?P<colour>[^)]*)\))?\s*(?:,|$)')
+NSFW_RX = re.compile(
+    r'nudist|naked|nude|base layer|stripper|lingerie|bikini|thong|g-?string|pasties|bondage|harness|corset|'
+    r'fishnet|underboob|lace|sheer|mesh|gimp|maid|bunny|nightgown|teddy|officer xxx',
+    re.I,
+)
 
 
 def _parse(x):
     r = x.get('readable') or x.get('label') or ''
     m = READABLE.match(r)
     shop, colour = (m.group('shop').strip(), (m.group('colour') or '').strip()) if m else (r, '')
-    return {'id': x['id'], 'name': r.split(', style')[0].strip() or shop, 'shop': shop, 'colour': colour,
-            'type': x.get('type') or '', 'typeLabel': x.get('label') or '', 'cat': x.get('cat') or '',
-            'kind': x.get('kind') or '', 'slot': x.get('slot') or '', 'tags': x.get('tags') or [],
-            'states': x.get('states') or [], 'inCatalogue': bool(x.get('inCatalogue'))}
+    return {
+        'id': x['id'],
+        'name': r.split(', style')[0].strip() or shop,
+        'shop': shop,
+        'colour': colour,
+        'who': x.get('who') or [],
+        'type': x.get('type') or '',
+        'typeLabel': x.get('label') or '',
+        'cat': x.get('cat') or '',
+        'kind': x.get('kind') or '',
+        'slot': x.get('slot') or '',
+        'tags': x.get('tags') or [],
+        'states': x.get('states') or [],
+        'inCatalogue': bool(x.get('inCatalogue')),
+    }
 
 
-def cache_path(version):
-    return workspace() / 'cache' / f'garments-{re.sub(r"[^0-9A-Za-z.]+", "_", str(version or "unknown"))}.json'
+def cache_path(version, scope='all'):
+    ver = re.sub(r'[^0-9A-Za-z.]+', '_', str(version or 'unknown'))
+    if scope == 'all':
+        return workspace() / 'cache' / f'garments-{ver}-all.json'
+    return workspace() / 'cache' / f'garments-{ver}.json'
 
 
-def catalogue(refresh=False, e=None):
-    """Lucia's garments [{id, name, shop, colour, type, cat, kind, slot, ...}] from the installed Save Garage."""
+def _load_full_garments(refresh=False, e=None):
     home = sg.find_home()
-    path = cache_path(sg.version(home))
+    ver = sg.version(home)
+    path = cache_path(ver, 'all')
     if path.is_file() and not refresh:
-        return load_json(path)['garments']
+        return load_json(path)
     say('Reading the garment catalogue from Save Garage (once per Save Garage version)...')
 
     def fetch(eng):
         return eng.get('/api/garments')
 
     g = fetch(e) if e else _with_engine(fetch)
-    items = [_parse(x) for x in g.get('garments') or [] if 'lucia' in (x.get('who') or [])]
-    write_json(path, {'savegarage': sg.version(home), 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'garments': items})
-    return items
+    items = [_parse(x) for x in g.get('garments') or []]
+    payload = {
+        'savegarage': ver,
+        'read': time.strftime('%Y-%m-%d %H:%M:%S'),
+        'garments': items,
+        'outfits': g.get('outfits') or [],
+        'states': g.get('states') or {},
+    }
+    write_json(path, payload)
+    return payload
+
+
+def catalogue(refresh=False, e=None, who='lucia'):
+    """Garments [{id, name, shop, colour, who, type, cat, kind, slot, ...}] filtered by character ('lucia'|'jason'|'all')."""
+    who = (who or 'lucia').lower()
+    data = _load_full_garments(refresh=refresh, e=e)
+    items = data.get('garments') or []
+    if who == 'all':
+        return items
+    return [x for x in items if not x.get('who') or who in x['who']]
+
+
+def modded_looks(refresh=False, e=None):
+    """Save Garage's Tryhard, Modded, and Costume looks (/api/modded-looks), cached per Save Garage version."""
+    home = sg.find_home()
+    ver = sg.version(home)
+    ver_s = re.sub(r'[^0-9A-Za-z.]+', '_', str(ver or 'unknown'))
+    path = workspace() / 'cache' / f'modded-looks-{ver_s}.json'
+    if path.is_file() and not refresh:
+        return load_json(path)
+
+    def fetch(eng):
+        return eng.get('/api/modded-looks')
+
+    data = fetch(e) if e else _with_engine(fetch)
+    write_json(path, {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'data': data})
+    return {'savegarage': ver, 'data': data}
+
+
+def builtin_outfits(refresh=False, e=None, who=None, query='', group=None, limit=60):
+    """Game built-in outfits (443) + Save Garage modded/costume looks, normalized and searchable."""
+    who_f = who.lower() if who else None
+    gdata = _load_full_garments(refresh=refresh, e=e)
+    mdata = (modded_looks(refresh=refresh, e=e).get('data') or {}).get('looks') or {}
+    out = []
+    for o in gdata.get('outfits') or []:
+        w = (o.get('who') or '').lower()
+        if who_f and w != who_f:
+            continue
+        rec = {
+            'id': o.get('id'),
+            'who': w,
+            'name': o.get('name') or o.get('id'),
+            'group': 'game',
+            'slot': o.get('slot'),
+            'kits': o.get('kits') or [],
+            'experimental': False,
+        }
+        out.append(rec)
+    for w, lst in mdata.items():
+        if who_f and w.lower() != who_f:
+            continue
+        for o in lst or []:
+            tgt = o.get('target') or {}
+            rec = {
+                'id': o.get('id'),
+                'who': w.lower(),
+                'name': o.get('title') or o.get('id'),
+                'group': o.get('group') or 'modded',
+                'kits': tgt.get('kits') or [],
+                'label': tgt.get('label'),
+                'flag': tgt.get('flag', 0),
+                'code': o.get('code'),
+                'trunkPieces': o.get('trunkPieces') or [],
+                'combos': o.get('combos') or [],
+                'experimental': bool(o.get('experimental', True)),
+            }
+            out.append(rec)
+    words = [w for w in re.split(r'\W+', (query or '').lower()) if w]
+    filtered = []
+    for x in out:
+        if group and x['group'] != group.lower():
+            continue
+        if words:
+            hay = f'{x["id"]} {x["name"]} {x["group"]} {x["who"]}'.lower()
+            if not all(w in hay for w in words):
+                continue
+        filtered.append(x)
+    return filtered[:limit]
 
 
 def _with_engine(fn):
@@ -58,37 +161,50 @@ def _with_engine(fn):
 WARDROBE = 'wardrobe.json'
 
 
-def snapshot(c, source):
-    """The parts of Lucia's outfit-editor data the maker needs, from sg.lucia()."""
-    return {'source': source, 'read': time.strftime('%Y-%m-%d %H:%M:%S'),
-            'owned': c.get('owned') or [], 'shown': c.get('shown') or {}, 'modelStates': c.get('modelStates') or {},
-            'guessStates': c.get('guessStates') or {}, 'untested': c.get('untested') or [],
-            'labels': {x['hash']: x['name'] for x in c.get('labels') or []},
-            'states': {x['hash']: x.get('name') for x in c.get('states') or []},
-            'slots': [{'slot': s['slot'], 'listed': s.get('listed'), 'empty': s.get('empty'), 'label': s.get('label')}
-                      for s in c.get('slots') or []],
-            'worn': (c.get('current') or {}).get('slot')}
+def wardrobe_filename(who='lucia'):
+    who = (who or 'lucia').lower()
+    return WARDROBE if who == 'lucia' else f'wardrobe-{who}.json'
 
 
-def save_snapshot(snap):
-    write_json(workspace() / 'cache' / WARDROBE, snap)
+def snapshot(c, source, who='lucia'):
+    """The parts of a character's outfit-editor data the maker needs, from sg.character_outfits()."""
+    return {
+        'character': (who or 'lucia').lower(),
+        'source': source,
+        'read': time.strftime('%Y-%m-%d %H:%M:%S'),
+        'owned': c.get('owned') or [],
+        'shown': c.get('shown') or {},
+        'modelStates': c.get('modelStates') or {},
+        'guessStates': c.get('guessStates') or {},
+        'untested': c.get('untested') or [],
+        'labels': {x['hash']: x['name'] for x in c.get('labels') or []},
+        'states': {x['hash']: x.get('name') for x in c.get('states') or []},
+        'slots': [{'slot': s['slot'], 'listed': s.get('listed'), 'empty': s.get('empty'), 'label': s.get('label')}
+                  for s in c.get('slots') or []],
+        'worn': (c.get('current') or {}).get('slot'),
+    }
 
 
-def wardrobe(refresh=False, save=None, e=None):
-    """The cached wardrobe, or read it now from a save file (default: the newest decrypted copy Save Garage kept).
-    Returns None when there is no save to read."""
-    path = workspace() / 'cache' / WARDROBE
+def save_snapshot(snap, who=None):
+    w = (who or snap.get('character') or 'lucia').lower()
+    write_json(workspace() / 'cache' / wardrobe_filename(w), snap)
+
+
+def wardrobe(refresh=False, save=None, e=None, who='lucia'):
+    """The cached wardrobe for Lucia or Jason, or read it now from a save file. Returns None when no save exists."""
+    who = (who or 'lucia').lower()
+    path = workspace() / 'cache' / wardrobe_filename(who)
     if path.is_file() and not refresh and not save:
         return load_json(path)
     src = Path(save) if save else sg.newest_cloud_copy()
     if not src or not src.is_file():
         return load_json(path) if path.is_file() else None
-    say(f'Reading Lucia\'s wardrobe from {src.name}...')
+    say(f'Reading {who.title()}\'s wardrobe from {src.name}...')
 
     def read(eng):
         sel, file = sg.open_local(eng, src)
         try:
-            return snapshot(sg.lucia(eng, file), src.name)
+            return snapshot(sg.character_outfits(eng, file, who=who), src.name, who=who)
         finally:
             try:
                 eng.post('/api/local-close', {'selectionId': sel})
@@ -96,7 +212,7 @@ def wardrobe(refresh=False, save=None, e=None):
                 pass
 
     snap = read(e) if e else _with_engine(read)
-    save_snapshot(snap)
+    save_snapshot(snap, who=who)
     return snap
 
 
@@ -120,7 +236,7 @@ def state_for(gid, ward, cat_entry=None, words=()):
     if seen:
         for st in seen:
             nm = (names.get(st) or '').replace('_', '')
-            if nm and nm in words:                       # the state named in the request ("hood up" -> hoodup)
+            if nm and nm in words:
                 return st, True
         return seen[0], True
     ms = ((ward or {}).get('modelStates') or {}).get(gid)
@@ -134,8 +250,8 @@ def state_for(gid, ward, cat_entry=None, words=()):
     return '44e21c90', False
 
 
-def search(items, text='', cat=None, colour=None, owned=None, ward=None, limit=40):
-    """Plain search over the catalogue: every word must appear in the name, type or category."""
+def search(items, text='', cat=None, colour=None, owned=None, ward=None, limit=40, nsfw=False, costume=None):
+    """Search over the catalogue: every word must appear in name, type, category, or id."""
     words = [w for w in re.split(r'\W+', (text or '').lower()) if w]
     own = set((ward or {}).get('owned') or [])
     out = []
@@ -148,6 +264,12 @@ def search(items, text='', cat=None, colour=None, owned=None, ward=None, limit=4
         if colour and colour.lower() not in x['colour'].lower():
             continue
         if owned is not None and (x['id'] in own) != owned:
+            continue
+        if nsfw and not NSFW_RX.search(hay):
+            continue
+        if costume is True and x['cat'] != 'costume':
+            continue
+        if costume is False and x['cat'] == 'costume':
             continue
         out.append(dict(x, owned=x['id'] in own))
     return out[:limit]

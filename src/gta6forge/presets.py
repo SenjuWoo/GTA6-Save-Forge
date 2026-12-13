@@ -1,7 +1,7 @@
-"""Outfit presets: load, check, list, save, and Save Garage share codes / outfit files.
+"""Outfit presets: load, check, list, save, and Save Garage share codes / outfit files (Lucia & Jason).
 
 A preset is JSON:
-  {"format": "gta6-outfit-preset", "version": 1, "id", "name", "author", "character": "lucia", "note",
+  {"format": "gta6-outfit-preset", "version": 1, "id", "name", "author", "character": "lucia" | "jason", "note",
    "outfits": [{"name", "label": "<8 hex: the game's outfit name>", "flag": 0,
                 "kits": [["<garment id>", "<state id>"], ...], "pieces": {"<garment id>": "readable name"},
                 "acknowledgeState": true?}]}
@@ -15,6 +15,7 @@ from pathlib import Path
 from .core import PKG, Stop, load_json, workspace, write_json
 
 FORMATS = ('gta6-outfit-preset',)
+CHARACTERS = ('lucia', 'jason')
 GENERIC_LABEL = 'cbe62f7c'             # the game's "Outfit"
 HEX8 = set('0123456789abcdef')
 BUILTIN = PKG / 'presets'
@@ -30,8 +31,8 @@ def validate(p, where='preset'):
     if not isinstance(p, dict) or p.get('format') not in FORMATS or p.get('version') != 1:
         raise Stop(f'{where} is not a gta6-outfit-preset version 1 file.',
                    fix='Start from presets/lucia-curated.json or run "gta6forge capture".', code='bad_preset')
-    if p.get('character') != 'lucia':
-        raise Stop(f'{where}: only Lucia presets are supported so far.', code='bad_preset')
+    if p.get('character') not in CHARACTERS:
+        raise Stop(f'{where}: character must be "lucia" or "jason" (got {p.get("character")!r}).', code='bad_preset')
     outs = p.get('outfits')
     if not isinstance(outs, list) or not 1 <= len(outs) <= 10:
         raise Stop(f'{where}: a preset holds 1 to 10 outfits (the wardrobe lists 10 saved outfits).', code='bad_preset')
@@ -84,16 +85,20 @@ def listing():
         for q in sorted(d.glob('*.json')):
             try:
                 p = validate(load_json(q), q.name)
-                out.append({'id': q.stem, 'name': p.get('name'), 'outfits': len(p['outfits']), 'path': str(q),
+                out.append({'id': q.stem, 'name': p.get('name'), 'character': p.get('character', 'lucia'),
+                            'outfits': len(p['outfits']), 'path': str(q),
                             'builtin': d == BUILTIN, 'default': q.stem == DEFAULT})
             except (Stop, OSError, ValueError) as e:
                 out.append({'id': q.stem, 'path': str(q), 'problem': str(e)})
     return out
 
 
-def new(name, note=''):
+def new(name, note='', character='lucia'):
+    who = (character or 'lucia').lower()
+    if who not in CHARACTERS:
+        raise Stop(f'character must be "lucia" or "jason" (got {character!r}).', code='bad_args')
     return {'format': 'gta6-outfit-preset', 'version': 1, 'id': slug(name), 'name': name, 'author': '',
-            'character': 'lucia', 'note': note, 'outfits': []}
+            'character': who, 'note': note, 'outfits': []}
 
 
 def slug(text):
@@ -112,8 +117,10 @@ def save_user(p):
 
 
 # ------------------------------------------------------------------ Save Garage sharing (docs/outfit-share.md)
-def share_code(o):
-    """Save Garage share code SG1-L-... for one outfit."""
+def share_code(o, character='lucia'):
+    """Save Garage share code SG1-L-... or SG1-J-... for one outfit."""
+    who = (character or 'lucia').lower()
+    letter = 'J' if who == 'jason' else 'L'
     states = []
     for _, st in o['kits']:
         if st not in states:
@@ -121,8 +128,8 @@ def share_code(o):
     b = bytes.fromhex(o.get('label', GENERIC_LABEL)) + struct.pack('>HB', o.get('flag', 0), len(states))
     b += b''.join(bytes.fromhex(s) for s in states) + bytes([len(o['kits'])])
     b += b''.join(bytes.fromhex(g) + bytes([states.index(st)]) for g, st in o['kits'])
-    b += struct.pack('>I', zlib.crc32(b'SG1L' + b) & 0xffffffff)
-    return 'SG1-L-' + base64.urlsafe_b64encode(b).decode().rstrip('=')
+    b += struct.pack('>I', zlib.crc32(f'SG1{letter}'.encode('ascii') + b) & 0xffffffff)
+    return f'SG1-{letter}-' + base64.urlsafe_b64encode(b).decode().rstrip('=')
 
 
 def clean_name(text):
@@ -131,17 +138,18 @@ def clean_name(text):
 
 def share_files(p, stem):
     """Write <stem>.sgoutfit.json (Save Garage outfit file) and <stem>-codes.txt; returns both paths."""
+    who = p.get('character', 'lucia')
     stem = Path(stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
     f = {'format': 'save-garage-outfits', 'version': 1, 'outfits': []}
-    lines = [f'{p.get("name")}: Save Garage share codes (Outfit editor > Import a shared outfit)', '']
+    lines = [f'{p.get("name")} ({who.title()}): Save Garage share codes (Outfit editor > Import a shared outfit)', '']
     for o in p['outfits']:
-        ent = {'character': 'lucia', 'label': o.get('label', GENERIC_LABEL), 'flag': o.get('flag', 0), 'kits': o['kits']}
+        ent = {'character': who, 'label': o.get('label', GENERIC_LABEL), 'flag': o.get('flag', 0), 'kits': o['kits']}
         nm = clean_name(o.get('name'))
         if nm:
             ent['name'] = nm
         f['outfits'].append(ent)
-        lines += [nm or 'Outfit', share_code(o), '']
+        lines += [nm or 'Outfit', share_code(o, who), '']
     a, b = Path(str(stem) + '.sgoutfit.json'), Path(str(stem) + '-codes.txt')
     a.write_text(json.dumps(f, indent=1) + '\n', 'utf-8')
     b.write_text('\n'.join(lines), 'utf-8')

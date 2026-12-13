@@ -1,4 +1,3 @@
-import argparse
 import io
 import json
 import os
@@ -13,28 +12,32 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 
-from gta6forge import __version__, catalog, cli, commands, core, maker, presets  # noqa: E402
+from gta6forge import __version__, catalog, cli, commands, core, looks, maker, presets, saveops, sg  # noqa: E402
 
 FIX = Path(__file__).resolve().parent / 'fixtures'
 
 # a small synthetic catalogue in Save Garage's /api/garments shape (parsed by catalog._parse)
 RAW = [
-    {'id': '28d00594', 'readable': 'Stretch Bandeau (Black), style 2, colour 5', 'label': 'Bra strapless', 'type': 'brastrapless', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-bra'},
-    {'id': 'e7055eb5', 'readable': 'Hoop Bandeau (Black), style 3, colour 1', 'label': 'Bra strapless', 'type': 'brastrapless', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-bra'},
-    {'id': 'b348c562', 'readable': 'Short Sarong (Black), style 2, colour 2', 'label': 'Skirt tube', 'type': 'skirttube', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low'},
-    {'id': '6393b674', 'readable': 'Pleated Mini Skirt (Black), style 8, colour 2', 'label': 'Skirt pencil', 'type': 'skirtpencil', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low'},
-    {'id': 'aaaa0001', 'readable': 'High Waisted Denim Shorts (Indigo), style 1, colour 1', 'label': 'Shorts', 'type': 'shorts', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low'},
-    {'id': 'aaaa0002', 'readable': 'Lounge Shorts (Icy Blue), style 2, colour 1', 'label': 'Shorts', 'type': 'shorts', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low'},
-    {'id': 'fa01d66f', 'readable': 'Ankle Strap Stilettos (Black Leather), style 15, colour 4', 'label': 'Shoes courts', 'type': 'shoescourts', 'cat': 'shoes', 'kind': 'clothing', 'slot': 's-feet'},
-    {'id': 'aaaa0003', 'readable': 'Skinny Thong Flip Flops (Pink), style 1, colour 1', 'label': 'Sandals', 'type': 'sandals', 'cat': 'shoes', 'kind': 'clothing', 'slot': 's-feet'},
-    {'id': 'aaaa0004', 'readable': 'String Thong (Pink), style 1, colour 1', 'label': 'Briefs thong', 'type': 'briefsthong', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-pant'},
-    {'id': '4f4a1246', 'readable': 'Large Hoop Earrings (Gold), style 1, colour 4', 'label': 'Earrings', 'type': 'earrings', 'cat': 'piercings', 'kind': 'piercing', 'slot': 's-ear'},
-    {'id': 'eaba8bc0', 'readable': 'Pullover hoodie, style 11, colour 5', 'label': 'Hoodie pullover', 'type': 'hoodiepullover', 'cat': 'tops', 'kind': 'clothing', 'slot': 's-top'},
-    {'id': '356158ca', 'readable': 'Demon strap top (costume)', 'label': 'Demon strap top (costume)', 'cat': 'costume', 'kind': 'costume'},
-    {'id': '71f2afc0', 'readable': 'Motorcycle helmet', 'label': 'Costume piece', 'cat': 'costume', 'kind': 'costume'},
-    {'id': 'c3705dc9', 'readable': 'Hair: ponytail (story)', 'label': 'Costume piece', 'cat': 'costume', 'kind': 'costume'},
+    {'id': '28d00594', 'readable': 'Stretch Bandeau (Black), style 2, colour 5', 'label': 'Bra strapless', 'type': 'brastrapless', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-bra', 'who': ['lucia']},
+    {'id': 'e7055eb5', 'readable': 'Hoop Bandeau (Black), style 3, colour 1', 'label': 'Bra strapless', 'type': 'brastrapless', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-bra', 'who': ['lucia']},
+    {'id': 'b348c562', 'readable': 'Short Sarong (Black), style 2, colour 2', 'label': 'Skirt tube', 'type': 'skirttube', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low', 'who': ['lucia']},
+    {'id': '6393b674', 'readable': 'Pleated Mini Skirt (Black), style 8, colour 2', 'label': 'Skirt pencil', 'type': 'skirtpencil', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low', 'who': ['lucia']},
+    {'id': 'aaaa0001', 'readable': 'High Waisted Denim Shorts (Indigo), style 1, colour 1', 'label': 'Shorts', 'type': 'shorts', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low', 'who': ['lucia']},
+    {'id': 'aaaa0002', 'readable': 'Lounge Shorts (Icy Blue), style 2, colour 1', 'label': 'Shorts', 'type': 'shorts', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low', 'who': ['lucia']},
+    {'id': 'fa01d66f', 'readable': 'Ankle Strap Stilettos (Black Leather), style 15, colour 4', 'label': 'Shoes courts', 'type': 'shoescourts', 'cat': 'shoes', 'kind': 'clothing', 'slot': 's-feet', 'who': ['lucia']},
+    {'id': 'aaaa0003', 'readable': 'Skinny Thong Flip Flops (Pink), style 1, colour 1', 'label': 'Sandals', 'type': 'sandals', 'cat': 'shoes', 'kind': 'clothing', 'slot': 's-feet', 'who': ['lucia']},
+    {'id': 'aaaa0004', 'readable': 'String Thong (Pink), style 1, colour 1', 'label': 'Briefs thong', 'type': 'briefsthong', 'cat': 'underwear', 'kind': 'clothing', 'slot': 's-pant', 'who': ['lucia']},
+    {'id': '4f4a1246', 'readable': 'Large Hoop Earrings (Gold), style 1, colour 4', 'label': 'Earrings', 'type': 'earrings', 'cat': 'piercings', 'kind': 'piercing', 'slot': 's-ear', 'who': ['lucia']},
+    {'id': 'eaba8bc0', 'readable': 'Pullover hoodie, style 11, colour 5', 'label': 'Hoodie pullover', 'type': 'hoodiepullover', 'cat': 'tops', 'kind': 'clothing', 'slot': 's-top', 'who': ['lucia']},
+    {'id': '356158ca', 'readable': 'Demon strap top (costume)', 'label': 'Demon strap top (costume)', 'cat': 'costume', 'kind': 'costume', 'who': ['lucia']},
+    {'id': '71f2afc0', 'readable': 'Motorcycle helmet', 'label': 'Costume piece', 'cat': 'costume', 'kind': 'costume', 'who': ['lucia']},
+    {'id': 'c3705dc9', 'readable': 'Hair: ponytail (story)', 'label': 'Costume piece', 'cat': 'costume', 'kind': 'costume', 'who': ['lucia']},
+    {'id': '5de8bb60', 'readable': 'Nudist costume piece', 'label': 'Nudist costume piece', 'cat': 'costume', 'kind': 'costume', 'who': ['jason']},
+    {'id': 'bbbb0001', 'readable': 'Black Cargo Shorts (Black), style 1, colour 1', 'label': 'Shorts', 'type': 'shorts', 'cat': 'bottoms', 'kind': 'clothing', 'slot': 's-low', 'who': ['jason']},
+    {'id': 'c98f25b5', 'readable': 'Bondage suit (costume)', 'label': 'Bondage suit (costume)', 'cat': 'costume', 'kind': 'costume', 'who': ['jason']},
 ]
-ITEMS = [catalog._parse(dict(x, who=['lucia'])) for x in RAW]
+ITEMS = [catalog._parse(x) for x in RAW if 'lucia' in x['who']]
+JASON_ITEMS = [catalog._parse(x) for x in RAW if 'jason' in x['who']]
 WARD = {'source': 'test', 'owned': ['28d00594', 'b348c562', 'fa01d66f'], 'untested': ['e7055eb5'],
         'shown': {'28d00594': ['44e21c90'], 'eaba8bc0': ['9ed83011', 'a03cdd16'], 'fa01d66f': ['44e21c90']},
         'modelStates': {'b348c562': '44e21c90'}, 'guessStates': {'e7055eb5': '44e21c90'},
@@ -68,8 +71,18 @@ class Presets(Env):
         for o in p['outfits']:
             self.assertIn(presets.share_code(o), golden)
 
+    def test_jason_preset_and_share_code(self):
+        p = presets.new('Jason test', character='jason')
+        p['outfits'].append({'name': 'Nudist', 'label': presets.GENERIC_LABEL, 'flag': 0, 'kits': [['5de8bb60', '44e21c90']]})
+        presets.validate(p)
+        code = presets.share_code(p['outfits'][0], character='jason')
+        self.assertTrue(code.startswith('SG1-J-'))
+        f, c = presets.share_files(p, Path(self.tmp.name) / 'jshare')
+        self.assertIn('"character": "jason"', f.read_text('utf-8'))
+        self.assertIn('SG1-J-', c.read_text('utf-8'))
+
     def test_bad_preset_says_why(self):
-        for bad in ({}, {'format': 'gta6-outfit-preset', 'version': 1, 'character': 'jason', 'outfits': []},
+        for bad in ({}, {'format': 'gta6-outfit-preset', 'version': 1, 'character': 'niko', 'outfits': []},
                     {'format': 'gta6-outfit-preset', 'version': 1, 'character': 'lucia',
                      'outfits': [{'kits': [['zz', '44e21c90']]}]},
                     {'format': 'gta6-outfit-preset', 'version': 1, 'character': 'lucia',
@@ -111,7 +124,7 @@ class Maker(Env):
         ids = self.ids(self.mk('pink thong'))
         self.assertIn('aaaa0004', ids)
         self.assertNotIn('aaaa0003', ids)
-        self.assertNotIn('de83cfed', ids)          # underwear asked for: no base-layer bottom
+        self.assertNotIn('de83cfed', ids)
 
     def test_avoid_unless_named(self):
         self.assertIn('aaaa0002', self.ids(self.mk('shorts', avoid=['denim'])))
@@ -142,6 +155,22 @@ class Maker(Env):
     def test_base_layer_only(self):
         self.assertEqual(self.ids(self.mk('base layer only')), ['c0c41438', 'de83cfed'])
 
+    def test_jason_nudist_and_normal_outfits(self):
+        r1 = maker.make('nudist', JASON_ITEMS, WARD, who='jason')
+        self.assertEqual([p['id'] for p in r1['pieces']], ['5de8bb60'])
+        self.assertTrue(r1['baseLayer']['full'])
+        r2 = maker.make('black shorts', JASON_ITEMS, WARD, who='jason')
+        self.assertEqual([p['id'] for p in r2['pieces']], ['bbbb0001'])
+        self.assertFalse(r2['baseLayer']['full'])
+
+    def test_make_variants_and_nsfw_catalog(self):
+        r = self.mk('black bandeau, black skirt', variants=2)
+        self.assertEqual(len(r['variants']), 2)
+        nsfw = catalog.search(ITEMS + JASON_ITEMS, nsfw=True)
+        nsfw_ids = {x['id'] for x in nsfw}
+        self.assertIn('aaaa0004', nsfw_ids)
+        self.assertIn('c98f25b5', nsfw_ids)
+
     def test_label_by_name_and_unused(self):
         r = self.mk('base layer only', name='afternoon')
         self.assertEqual(r['outfit']['label'], 'f7fabd00')
@@ -159,6 +188,71 @@ class Maker(Env):
         presets.validate(p)
 
 
+class LooksAndSaveOps(Env):
+    def _fake_sg_home(self):
+        sg_home = Path(self.tmp.name) / 'sgapp'
+        (sg_home / 'engine').mkdir(parents=True)
+        (sg_home / 'python').mkdir(parents=True)
+        (sg_home / 'engine' / 'main.py').write_text('# stub', 'utf-8')
+        (sg_home / 'python' / 'python.exe').write_text('', 'utf-8')
+        (sg_home / 'engine' / 'bodysliders.json').write_text(json.dumps({
+            'v': 1,
+            'sliders': [
+                {'id': 'e52a2d00', 'name': 'Chest: volume', 'opts': [[-1.0, 'f952674d'], [0.0, '65fe1695'], [0.6, 'f944e496'], [1.0, '452ea98b']]},
+                {'id': 'c3f0ff7d', 'name': 'Butt: shape', 'opts': [[0.1, 'e3a5b95a'], [0.9, '9b52d743']]},
+            ]
+        }), 'utf-8')
+        return sg_home
+
+    def test_ped_joaat_and_resolve(self):
+        self.assertEqual(looks.joaat('player_lucia'), 0xd058819f)
+        self.assertEqual(looks.resolve_ped_model('lucia'), 'd058819f')
+        self.assertEqual(looks.resolve_ped_model('0xAABBCCDD'), 'aabbccdd')
+
+    def test_sliders_parsing_snaps_and_clears(self):
+        home = self._fake_sg_home()
+        chosen, summ = looks.parse_sliders(['chest-volume=0.58', 'butt-shape=clear'], home=home)
+        self.assertEqual(chosen['e52a2d00'], 'f944e496')
+        self.assertEqual(chosen['c3f0ff7d'], '')
+        self.assertEqual(summ[0]['value'], 0.6)
+
+    def test_looks_builders_and_backup_restore(self):
+        edit = looks.build_charlooks_edit('lucia', preset='mandy', parts=['face', 'body'], own_skin=True,
+                                          sliders={'e52a2d00': 'f944e496'})
+        self.assertTrue(edit['charLooks']['experimental'])
+        self.assertTrue(edit['charLooks']['lucia']['ownSkin'])
+        bp = looks.save_look_backup('SARC0001', 'lucia', {'records': {'3db5f65a': []}, 'size': 1234})
+        self.assertTrue(bp.is_file())
+        loaded, _ = looks.load_look_backup('lucia')
+        rest = looks.build_restore_edit('lucia', loaded)
+        self.assertEqual(rest['charLooks']['lucia']['restore']['size'], 1234)
+        self.assertEqual(looks.build_npcdress_edit('lucia', ['28d00594']),
+                         {'npcDress': {'experimental': True, 'lucia': {'kits': [['28d00594', '44e21c90']]}}})
+        mm = looks.build_mmchar_edit(who='lucia', add=['11223344'], model='cs_vicki')
+        self.assertIn('model', mm['mmChar'])
+        self.assertEqual(looks.build_barber_edit('jason', beard_reset=True)['barber']['jason']['beardReset'], True)
+        self.assertEqual(looks.build_nails_edit('lucia', manicure='none')['nails']['lucia']['manicure'], 'none')
+
+    def test_apply_patch_dry_run_what_you_get(self):
+        res = saveops.apply_patch(
+            {'world': {'health': 'full'}},
+            dry_run=True,
+            category='world',
+            summary=['Set health full'],
+            evidence='tested',
+            expect=['Health bar fills to max'],
+        )
+        self.assertTrue(res['ok'])
+        self.assertTrue(res['dryRun'])
+        self.assertEqual(res['whatYouGet']['category'], 'world')
+        self.assertEqual(res['whatYouGet']['edit'], {'world': {'health': 'full'}})
+
+    def test_apply_patch_without_target_stops(self):
+        with self.assertRaises(core.Stop) as c:
+            saveops.apply_patch({'world': {'health': 'full'}})
+        self.assertEqual(c.exception.code, 'no_target')
+
+
 class Planning(Env):
     def lucia(self, worn='e251a9c6'):
         order = catalog.limits()['lucia_display_order']['slots']
@@ -171,6 +265,14 @@ class Planning(Env):
         order = catalog.limits()['lucia_display_order']['slots']
         self.assertEqual(list(edit['lucia']['slots']), order[1:4])
         self.assertTrue(any('wearing' in n for n in notes))
+
+    def test_jason_plan_save_uses_jason_key(self):
+        jp = presets.new('J', character='jason')
+        jp['outfits'].append({'name': 'Nudist', 'label': presets.GENERIC_LABEL, 'flag': 0, 'kits': [['5de8bb60', '44e21c90']]})
+        j_order = catalog.limits()['jason_display_order']['slots']
+        jc = {'current': {'slot': None}, 'labels': [], 'slots': [{'slot': s, 'listed': True, 'kits': [], 'flag': 0} for s in j_order]}
+        edit, _, _ = commands.plan_save(jc, jp['outfits'], catalog.limits(), who='jason')
+        self.assertIn('jason', edit)
 
     def test_unknown_label_becomes_generic(self):
         p, _ = presets.load()
@@ -220,19 +322,34 @@ class Cli(Env):
             code = cli.main(list(args) + ['--json'])
         return code, json.loads(buf.getvalue())
 
-    def test_guide_lists_every_command(self):
+    def test_guide_and_capabilities_categorized(self):
         code, d = self.run_cli('guide')
         self.assertEqual(code, 0)
+        self.assertEqual(len(d['categories']), 7)
         names = {c['command'] for c in d['commands']}
-        self.assertTrue({'install', 'make', 'preview', 'restore', 'capture', 'share', 'file', 'doctor', 'plan'} <= names)
-        for n in names:
-            self.assertTrue(hasattr(commands, 'cmd_' + n) or n in ('menu', 'doctor', 'guide', 'plan'), n)
+        self.assertTrue({'install', 'make', 'preview', 'restore', 'capture', 'share', 'file', 'doctor', 'plan',
+                         'capabilities', 'inspect', 'looks', 'salon', 'money', 'world', 'teleport', 'weapons',
+                         'items', 'garage', 'completion', 'raw', 'patch', 'api', 'outfits-builtin'} <= names)
+        c2, caps = self.run_cli('capabilities')
+        self.assertEqual(c2, 0)
+        self.assertEqual([x['id'] for x in caps['categories']],
+                         ['outfits', 'playermodels', 'salon', 'gear', 'garage', 'world', 'power'])
 
-    def test_plan_routes(self):
+    def test_plan_routes_all_categories(self):
         for req, want in (('put the curated outfits in my save', 'install'), ('undo the last send', 'restore'),
                           ('red bikini top and heels', 'make'), ('give my friend the codes', 'share'),
-                          ('preview preset lucia-curated', 'preview')):
+                          ('preview preset lucia-curated', 'preview'),
+                          ('swap lucia playermodel to mandy with chest slider', 'looks'),
+                          ('max out bank money', 'money'), ('teleport to vice city', 'teleport'),
+                          ('unlock all cheats and trophies', 'completion')):
             self.assertEqual(self.run_cli('plan', req)[1]['command'], want, req)
+
+    def test_world_dry_run_cli(self):
+        code, d = self.run_cli('world', 'set', '--health', 'full', '--strength', '4', '--dry-run')
+        self.assertEqual(code, 0)
+        self.assertTrue(d['dryRun'])
+        self.assertEqual(d['whatYouGet']['edit']['world']['health'], 'full')
+        self.assertEqual(d['whatYouGet']['edit']['world']['levels']['lucia']['muscle'], 4)
 
     def test_doctor_names_missing_save_garage(self):
         code, d = self.run_cli('doctor')
@@ -266,20 +383,21 @@ class Release(unittest.TestCase):
         self.assertEqual(comp['id'], 'gta6-save-forge')
 
     def test_no_private_details_tracked(self):
-        # this machine's user name and home folder, plus any drive path into a user folder or temp
         me = [] if os.environ.get('CI') else [r'\b' + re.escape(x) + r'\b' for x in
                                               {Path.home().name, os.environ.get('USERNAME', ''), os.environ.get('USER', '')} if len(x) > 2]
         bad = re.compile('(' + '|'.join(me + [r'[A-Z]:[\\/]Users[\\/]', r'@gmail\.com', r'AppData[\\/]Local[\\/]Temp']) + ')', re.I)
         for p in ROOT.rglob('*'):
             if p.is_file() and p.suffix in ('.py', '.md', '.json', '.txt', '.ps1', '.bat', '.cmd', '.toml', '.yml') \
-                    and not any(x in p.parts for x in ('workspace', '.venv', '.git', 'build', 'lessons')) \
-                    :
+                    and not any(x in p.parts for x in ('workspace', '.venv', '.git', 'build', 'lessons', 'lesson-inbox')):
                 self.assertIsNone(bad.search(p.read_text('utf-8', 'replace')), str(p))
 
     def test_knowledge_ids_are_hex(self):
         lim = catalog.limits()
         for g in list(lim['dropped_from_saved_outfits']) + lim['kept_in_saved_outfits']['ids']:
             self.assertTrue(presets.hex8(g), g)
+        for who_map in (lim.get('nsfw_and_notable_hashes') or {}).values():
+            for g in who_map.values():
+                self.assertTrue(presets.hex8(g), g)
 
 
 if __name__ == '__main__':

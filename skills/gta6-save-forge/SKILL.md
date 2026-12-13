@@ -1,37 +1,77 @@
 ---
 name: gta6-save-forge
-description: Use for GTA VI (GTA 6) save editing through Save Garage - Lucia's saved outfits, a curated outfit set, making an outfit from a description (tops, skirts, bikinis, underwear choices), 3D outfit previews, installing outfits into Xbox cloud saves, restoring the last send, share codes for PS5/other platforms. CLI gta6forge, JSON output.
+description: Use for GTA VI (GTA 6) save editing through Save Garage - Lucia & Jason outfits, nudist/NSFW garments, 1,306 NPC playermodel swaps (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist NPCs), 35 body sliders, salon (barber, story hair, tattoos, nails), money, 7,045 items & weapons, garage/vehicles, world/physique/teleport, completion/trophies, 3D previews, Xbox cloud & local PS5 saves. CLI gta6forge, JSON output.
 ---
 
 # GTA 6 Save Forge
 
-`gta6forge` (or `gta6forge.cmd` in the forge folder). JSON when piped or with `--json`; exit 0 done, 1 check failed,
-2 stopped (`error`, `code`, `fix`), 130 cancelled. Start with `gta6forge doctor` and `gta6forge guide`.
+`gta6forge` (or `gta6forge.cmd`). JSON when piped or with `--json`; exit `0` done, `1` check failed, `2` stopped (`error`, `code`, `fix`), `130` cancelled.
+Start any session with `gta6forge capabilities` (returns all 7 categories + live counts) or `gta6forge doctor --live`.
 
-## Make an outfit (you are the AI)
+## Target & Safety Rules
 
-1. `gta6forge catalog <words> [--cat tops|bottoms|shoes|underwear|jewellery|piercings|hats|glasses|costume] [--colour black] [--owned]`
-   lists garment ids with names and colours. Prefer `owned` pieces.
-2. Pick one piece per slot. By default the forge adds the base layer in place of the game's default underwear
-   unless the request wants underwear, or you pass `--under keep`. Underwear words in the request steer it.
-3. `gta6forge make "<the user's description>" --ids id1,id2,... [--name "<game outfit name>"] --save [--add-to <preset>]`
-   resolves states from the user's save, applies known limits, renders a front/back preview (`preview.sheet` in the
-   JSON) and saves it. Show the user the preview picture before installing.
-4. Words alone also work: `gta6forge make "black bandeau, black sarong, gold hoops, heels"`.
+- Every mutating command outputs a **What You Get / What to Expect** block (`whatYouGet`: `category`, `target`, `changes`, `evidence`, `expect`, `backup`, `edit`).
+- Targets: `--file <SARC000N>` (writes `<file>-edited` or `--out`), `--cloud [--saves ...]` (requires `--yes` to upload), or `--dry-run` (previews without writing).
+- Quit GTA VI fully on Xbox and close the Save Garage desktop app before engine commands.
+- Never parse/write save bytes manually; Save Garage handles decryption, checks, backups, and cloud verification.
 
-Never pick a piece listed in `src/gta6forge/knowledge/known-limits.json` `dropped_from_saved_outfits`. The helmet
-`71f2afc0` needs the ponytail `c3705dc9` (added automatically).
+## Category 1: Outfits & Wardrobe (`--who lucia|jason`)
 
-## Install, undo, share
+- Search garments (5,440 total: Lucia 2,755, Jason 2,688):
+  `gta6forge catalog [words] --who lucia|jason|all [--cat tops|bottoms|shoes|underwear|jewellery|piercings|hats|glasses|costume] [--colour ...] [--owned] [--nsfw] [--costume]`
+- Search 443 game outfits + modded/tryhard/costume looks:
+  `gta6forge outfits-builtin [words] [--who lucia|jason] [--group game|modded|costume]`
+- Build & preview outfit:
+  `gta6forge make "<words>" --who lucia|jason [--ids id1,id2,...] [--under base|keep] [--variants N] [--name "..."] [--save]`
+  - Lucia base layer (`c0c41438` top, `de83cfed` bottom) replaces default underwear automatically unless underwear is requested or `--under keep`.
+  - Jason nudist layer (`5de8bb60`) is added when nudist/naked/base-layer/commando is requested or `--under base`.
+  - Verified NSFW/nudist/costume hashes live in `src/gta6forge/knowledge/known-limits.json` (`nsfw_and_notable_hashes`). Never auto-pick `dropped_from_saved_outfits`.
+- 3D Preview: `gta6forge preview [--preset <id>] [--who lucia|jason] [--kind outfit|garment|vehicle|weapon] [--key <id>]`
+- Install / Share / Capture: `install --preset <id> [--who ...] --dry-run` then `--yes`; `file <SARC000N>`; `capture --who ...`; `share --preset <id>` (`SG1-L-...` / `SG1-J-...`); `restore --yes`.
 
-- `gta6forge install --dry-run --preset <id>` first, then `gta6forge install --preset <id> --yes` only when the user
-  asked to send. GTA VI must be fully quit on the Xbox; the Save Garage app must be closed.
-- `gta6forge restore --yes` puts back the cloud saves from before the last send.
-- `gta6forge share --preset <id>` writes share codes and a Save Garage outfit file (any platform).
-- `gta6forge capture --name "<name>"` turns the in-game saved outfits into a preset.
+## Category 2: Playermodels, NPC Swaps & 34 Body Sliders (`looks`)
 
-## Previews
+- Browse 1,306 NPC looks: `gta6forge looks list [--who lucia|jason] [--category confirmed|nudist|club_beach|story|own|ambient] [--query "..."]`
+  - `confirmed` (console-tested): `mandy`, `vicki`, `tal_sr` (Sexyy Red), `valentina`, `nicole`, `andrea` (Lucia); `hitman` (Niko Bellic), `drequan` (Jason).
+  - `nudist` includes 8 female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
+- List all 35 body sliders: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
+- Swap playermodel and/or apply body sliders (auto-saves restore backup to `workspace/look-backups/`):
+  `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
+  - Console tip: load playermodel-swapped saves manually from **Load Game** in GTA VI (not Continue).
+- Restore original look: `gta6forge looks restore --who lucia|jason [--file ... | --cloud]`
+- Dress an active NPC look directly: `gta6forge looks dress --who lucia --ids <id1,id2:state> [--file ... | --cloud]`
+- Raw look-kit glitches & experimental `PlayerPed` swap (`mmChar`):
+  `gta6forge looks glitch-catalog [--kind tattoo|hair|colour|piercing|clothing] [--query "..."]`
+  `gta6forge looks glitch --who lucia [--add id1,id2] [--drop id3] [--model cs_vicki|player_lucia|<8-hex>] [--file ... | --cloud]`
 
-`gta6forge preview --preset <id> [--only 1,3]`. The viewer shows the base layer as a skin-tone layer, some tops
-with small red marks, some untextured models white or tan, body chains as dots and the black sarong as solid; the
-game shows all of these correctly. The piece names under each outfit give the real colours.
+## Category 3: Salon & Style (`salon`)
+
+- `gta6forge salon inspect [--file ...]`
+- `gta6forge salon barber --who lucia|jason [--style hex] [--colour hex] [--brows hex] [--lashes hex] [--beard hex] [--beard-colour hex] [--beard-reset]`
+- `gta6forge salon story-hair [--style hex] [--colour story|keep] [--repair]` (Lucia)
+- `gta6forge salon tattoos --who lucia|jason [--add hex,...] [--remove hex,...]`
+- `gta6forge salon nails --who lucia [--manicure hex|none] [--pedicure hex|none]`
+
+## Category 4: Money, Weapons & Items (`money`, `weapons`, `items`)
+
+- `gta6forge money inspect` / `gta6forge money set --who lucia|jason --kind cash|bank|savings|stash|pending --value <int|max> [--stacks] [--repair]`
+- `gta6forge weapons inspect` / `gta6forge weapons add --who lucia|jason [--guns all|ids] [--fix-variants] [--max-ammo] [--missing-ammo all] [--consumables all]` / `weapons gear --data '{...}'`
+- `gta6forge items search [words] [--kind ...] [--who ...]` (7,045 items) / `items code <code>` / `items add` / `items remove-clothing` / `items remove-cosmetics` / `items equip` / `items repair`
+
+## Category 5: Garage & Vehicles (`garage`)
+
+- `gta6forge garage inspect` / `mods` / `partswap [--model ...]` / `presets`
+- `gta6forge garage share --keys k1,k2` / `garage import --code "..."` / `garage edit --data '{...}'`
+
+## Category 6: World, Physique & Teleport (`world`, `teleport`)
+
+- `gta6forge world inspect` / `gta6forge world set [--time HH:MM] [--health full|<n>] [--armour full|<n>] [--who lucia|jason] [--strength 0-4] [--cardio 0-3] [--focus 0-3] [--weight 0-3] [--repair-body N] [--skills 99] [--meter-full] [--vest] [--relationship N] [--fog all|<region>] [--radio music|all] [--read-news] [--data '{...}']`
+- `gta6forge teleport list [--area ...] [--query ...]` / `teleport ground --x X --y Y` / `teleport go --spot <id> | --x X --y Y [--z Z]`
+
+## Category 7: Completion, Trophies & Power Tools (`completion`, `inspect`, `raw`, `patch`, `api`)
+
+- `gta6forge inspect [--sections state,world,items,outfits,charlooks,glitches,storyhair,garage,completion,trophies]`
+- `gta6forge completion inspect` / `export --format json|csv` / `apply [--cheats all] [--awards all] [--data '{...}']`
+- `gta6forge raw browse [--section <sec> --path '[]']` / `raw patch --data '[...]'`
+- `gta6forge patch --data '{...}'` — atomic multi-domain `/api/patch` combining any keys (`world`, `money`, `charLooks`, `npcDress`, `mmChar`, `outfitEditor`, `garage`, `completion`, etc.) in one write.
+- `gta6forge api GET|POST /api/... [--file <save>] [--data '{...}']` — direct passthrough for any Save Garage endpoint.

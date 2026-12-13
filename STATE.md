@@ -1,34 +1,33 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.1.2 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
+Version: 0.2.0 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
 
 ## Map
 
-- `src/gta6forge/cli.py`: argparse, menu, doctor, guide, plan, dispatch, JSON/human output.
-- `src/gta6forge/commands.py`: install / restore / capture / share / file / preview / make / catalog / show / presets.
-- `src/gta6forge/sg.py`: Save Garage engine (private port + token), jobs, Xbox cloud flow, local save open.
-- `src/gta6forge/preview.py`: headless Edge/Chrome over DevTools (built-in WebSocket client), Save Garage 3D viewer, contact sheet.
-- `src/gta6forge/maker.py`: words/ids to outfit; `catalog.py`: garment catalogue + private wardrobe cache, state resolution.
-- `src/gta6forge/presets/lucia-curated.json`: default preset. `knowledge/known-limits.json`, `knowledge/labels.json`: domain facts.
-- `workspace/` (gitignored): user presets, previews, share, logs, cache (catalogue per Save Garage version, wardrobe.json private).
-
-- Presentation: README hero, badges, turntable GIF, curated/make/menu/doctor shots in docs/presentation (real Save Garage 3D renders and real CLI text); presentation_check --kind tool PASS; live page checked in browser. Social preview image (docs/presentation/social-preview.png) must be uploaded in repo Settings > Social preview (no API).
+- `src/gta6forge/cli.py`: argparse, categorized menu, doctor, categorized guide, plan, capabilities, JSON/human dispatch.
+- `src/gta6forge/commands.py`: outfits & wardrobe (Lucia & Jason `install` / `restore` / `capture` / `share` / `file` / `preview` / `make` / `catalog` / `outfits-builtin` / `show` / `presets`).
+- `src/gta6forge/looks.py`: 1,306 NPC playermodel swaps (`charLooks`), 35 body sliders, auto look-backups, `npcDress`, `mmChar` raw glitches & `PlayerPed` swaps, `salon` (`barber`, `storyHair`, `tattoos`, `nails`).
+- `src/gta6forge/saveops.py`: 7-category `capabilities` map, `What You Get / What to Expect` patch envelope, `inspect`, `money`, `weapons`, `items`, `garage`, `world`, `teleport`, `completion`, `raw`, atomic `patch`, `api` passthrough.
+- `src/gta6forge/sg.py`: Save Garage 1.60.0 engine client (private port + token), jobs, Xbox cloud flow, local save open, `body_sliders`, `teleport_spots`, `inspect_save`, generic `request`.
+- `src/gta6forge/preview.py`: headless Edge/Chrome over DevTools, Save Garage 3D viewer (Lucia & Jason outfits, single garments, vehicles, weapons), contact sheet.
+- `src/gta6forge/maker.py`: words/ids to outfit (Lucia + Jason, variants); `catalog.py`: 5,440 garments + built-in/modded outfits + dual-character wardrobe cache.
+- `src/gta6forge/presets/lucia-curated.json`: default Lucia preset. `knowledge/known-limits.json` (v2), `knowledge/labels.json`: domain facts.
+- `workspace/` (gitignored): presets, look-backups, previews, share, logs, cache.
 
 ## Done (evidence)
 
-- Live Xbox cloud dry run through the forge: 4 story saves, all "already has this set" (the set installed by the predecessor tool); nothing sent.
-- Headless preview: 10-outfit sheet in 125 s at High quality on the RTX GPU (ANGLE D3D11), front + back (kept locally in workspace/previews, not in the repo).
-- `make` exercised against the real catalogue (2,704 Lucia garments) and wardrobe (259 owned): bandeau/sarong, Korean set, sequin blazer, hood-up hoodie, helmet+ponytail pairing.
-- doctor --live green (Save Garage 1.56.0, engine, 3D models list).
-- Unit suite: tests/run_tests.py (no Save Garage/browser/network needed).
+- `python tests/run_tests.py`: 42/42 tests pass (dual-character presets/share codes, Jason nudist/maker, NSFW search, looks/35 sliders/backups/mmChar/salon, saveops dry-run envelope, categorized guide/capabilities/plan, release & privacy checks).
+- `gta6forge doctor --live --json`: all checks green against Save Garage 1.60.0 (35 body sliders, 114 teleport spots, 5,440 garments, 7,045 items, 3D models grant URL).
+- `gta6forge capabilities --live`: 7 categories with live counts (`bodySliders=35`, `teleportSpots=114`, `charLooks=1306`, `garments=5440`, `builtinOutfits=52`, `items=7045`, `moddedLooks=44`).
+- Live read-only / `--dry-run` checks passed: `looks list`, `looks sliders`, `catalog --who jason`, `catalog --who lucia --nsfw`, `outfits-builtin --who jason`, `make "nudist" --who jason --no-preview`, `inspect`, `looks apply --who lucia --preset mandy --slider chest-volume=0.6 --dry-run`.
+- `gta6forge preview --only 1`: rendered HD front+back sheet on RTX 4080 SUPER in 34s (`problems: []`) after fixing grant-aware `assets3d/g/<grant>/manifest.json` boot detection.
+- `Install.ps1`: refreshed PATH launcher and installed updated `gta6-save-forge` skill to `.claude` and `.agents`.
 
 ## Gaps
 
-- An outfit made by `make` and installed has not been loaded in game yet (states from the save's evidence; check-only proof).
-- The machine lock for GPU runs (bundle TOOLS/machine_lock.py) is not taken; the browser is headless and never takes focus.
-- Jason is not supported (Lucia only).
-- Sequin blazer (#3), bandeau + sarong (#1) and the sarong on #7 were installed 9 Dec 2026; in-game confirmation came from the user that day ("all is good").
+- Unconfirmed `charLooks` presets, `mmChar` `PlayerPed` swaps, and `make` outfits have not been loaded on Xbox console yet (surfaced via `whatYouGet.evidence`).
+- Ready to tag/push/release `v0.2.0` on request.
 
 ## NEXT ACTION
 
-None open. Next ideas live in PLAN.md.
+None open (v0.2.0 committed locally; push and publish GitHub release when requested).

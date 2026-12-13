@@ -1,10 +1,48 @@
 {
  "format": "gta6-known-limits",
- "version": 1,
- "provenance": "In-game tests on Xbox Series (GTA VI story saves edited through Save Garage 1.56.0), December 2026. Each entry says what was seen. Re-test after a game update.",
+ "version": 2,
+ "provenance": "In-game tests on Xbox Series & PS5 (GTA VI story saves edited through Save Garage 1.56.0-1.60.0), December 2026. Each entry says what was seen. Re-test after a game update.",
  "base_layer": {
-  "top": {"id": "c0c41438", "state": "44e21c90", "what": "Base layer, top half: replaces the default top underwear."},
-  "bottom": {"id": "de83cfed", "state": "44e21c90", "what": "Base layer, bottom half: replaces the default bottom underwear, also under a skirt or sarong."}
+  "top": {"id": "c0c41438", "state": "44e21c90", "what": "Lucia base layer, top half: replaces the default top underwear."},
+  "bottom": {"id": "de83cfed", "state": "44e21c90", "what": "Lucia base layer, bottom half: replaces the default bottom underwear, also under a skirt or sarong."}
+ },
+ "base_layer_by_character": {
+  "lucia": {
+   "top": {"id": "c0c41438", "state": "44e21c90", "what": "Lucia nudist top piece (replaces default top underwear)."},
+   "bottom": {"id": "de83cfed", "state": "44e21c90", "what": "Lucia nudist bottom piece (replaces default bottom underwear)."},
+   "alt_bottom": {"id": "cea5ad51", "state": "44e21c90", "what": "G-string (paired with c0c41438 in game's Nudist outfit)."}
+  },
+  "jason": {
+   "full": {"id": "5de8bb60", "state": "44e21c90", "what": "Jason nudist base-layer piece (used in game's Nudist outfit j-e251a9c6)."}
+  }
+ },
+ "nsfw_and_notable_hashes": {
+  "lucia": {
+   "nudist_top": "c0c41438",
+   "nudist_bottom": "de83cfed",
+   "g_string_alt": "cea5ad51",
+   "g_string": "05839b0c",
+   "string_thong": "270b4a67",
+   "tape_pasties": "fe941ccf",
+   "underbust_corset": "f00d49e6",
+   "choker": "5981b546",
+   "fishnet_sleeves": "11a1bdcf",
+   "fishnet_stockings": "5d61ba5b",
+   "thigh_high_boots": "5fbc5b9f",
+   "stripper_bracelets": "8f0f8625",
+   "bondage_harness_red": "bf973a9e",
+   "bondage_harness_black": "fea8ef09",
+   "maid_dress": "38a6b07a",
+   "bunny_masquerade_mask": "7f442986"
+  },
+  "jason": {
+   "nudist": "5de8bb60",
+   "bondage_suit": "c98f25b5",
+   "officer_xxx_thong": "d2933533",
+   "shell_pasties": "13275913",
+   "bunny_masquerade_mask": "0bd741ce",
+   "black_surgical_mask": "6fa0a94b"
+  }
  },
  "dropped_from_saved_outfits": {
   "e3c07ceb": {"name": "Bathrobe", "seen": "The game removed it from the saved outfit on load."},
@@ -25,7 +63,7 @@
  "game_behaviour": [
   "Equipping glasses, hats or other accessories from the gameplay menu can bring trousers back over an outfit without them. Re-select the saved outfit to fix it; nothing in the save can stop it.",
   "Masks and helmets may come off when an outfit is chosen from the wardrobe. Putting the outfit in a car trunk and changing from the trunk keeps them on.",
-  "The outfit Lucia is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
+  "The outfit the character is wearing when the save is made is left alone by the installer: change into another outfit in game and run it again to fill that slot.",
   "While GTA VI runs on the Xbox (Quick Resume included) the cloud locks its saves. Quit the game fully before sending."
  ],
  "viewer_artifacts": [
@@ -39,6 +77,21 @@
   "what": "Lucia's Saved Outfits list order on the Xbox, top first, by outfit slot id. The installer fills slots in this order so preset outfit 1 is the top row.",
   "slots": ["e251a9c6", "fd375f91", "fefd631d", "9c0b9d3b", "9dc7a0b3", "b8a05664", "ca6379ea", "880274e1", "563e915a", "6d89bedc"]
  },
+ "jason_display_order": {
+  "what": "Jason's 10 listed Saved Outfits slot ids (wardrobe slot order; a1205245 is unlisted Soldier).",
+  "slots": ["563e915a", "6d89bedc", "880274e1", "9c0b9d3b", "9dc7a0b3", "b8a05664", "ca6379ea", "e251a9c6", "fd375f91", "fefd631d"]
+ },
+ "playermodel_notes": [
+  "Community 'play as' NPC saves (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic) keep PlayerPed as player_lucia/player_jason and swap the look records + worn cache via Save Garage's charLooks.",
+  "Direct PlayerPed swaps via mmChar (cs_vicki, cs_valentina, cs_andy, cs_bret_vogel, or any 8-hex ped hash) are experimental and untested on consoles; the game may ignore or revert PlayerPed.",
+  "On console, load a playermodel-swapped save manually from Load Game (a plain Continue/auto-resume can load the unswapped character state).",
+  "Use 'gta6forge looks dress' (npcDress) to dress an active NPC look without stripping its head/skin look pieces.",
+  "Before any charLooks swap, gta6forge automatically saves a restore backup under workspace/look-backups/ so 'looks restore' can put the exact original look back."
+ ],
+ "physique_notes": [
+  "35 body sliders (chest volume/height/lift, butt shape, hip height, thigh width, 14 muscle sliders, 12 weight sliders, 3 extra controls) can be applied alone or combined with an NPC look.",
+  "Save Garage pins weight to 0 when strength is set to a character's maximum (Lucia 4, Jason 3), matching game-written saves so gym progression does not lock."
+ ],
  "states": {
   "44e21c90": "base",
   "a03cdd16": "hoodup",
@@ -46,6 +99,18 @@
   "1e2f0834": "sneakers usual state",
   "788c69c1": "racer jacket usual state",
   "4c281f72": "gloves usual state",
-  "d0e9dcbf": "long shirt usual state"
+  "d0e9dcbf": "long shirt usual state",
+  "026594cd": "down",
+  "ebfd59b5": "raised",
+  "9c783318": "open",
+  "cf0f312f": "tucked_short_tshirt",
+  "7374b376": "tucked_long_tshirt",
+  "f8a80346": "tucked_mid_tshirt",
+  "0ca9532a": "no_belt",
+  "30f6ae8b": "gloves_alt",
+  "b84fc004": "up_helmet",
+  "f4fa40f6": "var_003",
+  "fa6fcbe5": "var_001",
+  "07b2e66b": "var_002"
  }
 }

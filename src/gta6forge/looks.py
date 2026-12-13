@@ -1,0 +1,438 @@
+"""Playermodels, NPC look swaps (1,306 presets), 35 body sliders, npcDress, mmChar glitches, and Salon helpers.
+
+Two playermodel swap routes exist in Save Garage 1.60.0:
+  1. charLooks (recommended / console-confirmed): keeps PlayerPed as player_lucia/player_jason and writes the target
+     NPC's face, hair, body, and/or outfit into the character's look records + worn cache (used by community Mandy,
+     Vicki, Sexyy Red, Valentina, Niko Bellic, Nicole, Andrea, Dre'Quan saves).
+  2. mmChar (experimental): adds/drops raw look-kit hashes on Lucia/Jason or swaps the PlayerPed hash directly.
+
+Before any charLooks edit, save_look_backup() preserves the character's original look records for byte-exact restore.
+"""
+import importlib
+import re
+import sys
+import time
+from pathlib import Path
+
+from .core import Stop, load_json, say, workspace, write_json
+from . import presets, sg
+
+WHO = ('lucia', 'jason')
+PARTS = ('face', 'hair', 'body', 'outfit')
+LOOK_CATEGORIES = ('confirmed', 'nudist', 'club_beach', 'story', 'own', 'ambient')
+NUDIST_RX = re.compile(r'\bnudist\b|\bnaked\b|\bnude\b', re.I)
+CLUB_BEACH_RX = re.compile(
+    r'strip|danc|bikini|car wash|beach|swim|club|bartend|barista|country club|nightlife|sexy|promot|sunbath',
+    re.I,
+)
+
+NAMED_PED_MODELS = {
+    'player_lucia': 'Lucia',
+    'player_jason': 'Jason',
+    'player_story000_00': 'player_story000_00 (guess)',
+    'player_story000_01': 'player_story000_01 (guess)',
+    'cs_andy': 'Andy',
+    'cs_valentina': 'Valentina',
+    'cs_vicki': 'Vicki',
+    'cs_mandy': 'Mandy',
+    'cs_bret_vogel': 'Bret Vogel',
+}
+
+
+def joaat(name):
+    """32-bit Jenkins one-at-a-time hash matching Save Garage's featurelib.joaat."""
+    h = 0
+    for c in str(name).encode('utf-8'):
+        h = (h + c) & 0xffffffff
+        h = (h + (h << 10)) & 0xffffffff
+        h ^= h >> 6
+    h = (h + (h << 3)) & 0xffffffff
+    h ^= h >> 11
+    return (h + (h << 15)) & 0xffffffff
+
+
+def resolve_ped_model(value):
+    """Resolve a ped model name ('cs_vicki', 'lucia', 'jason') or 8-hex hash into an 8-hex lowercase hash."""
+    v = (value or '').strip().lower()
+    if v in ('lucia', 'player_lucia'):
+        v = 'player_lucia'
+    elif v in ('jason', 'player_jason'):
+        v = 'player_jason'
+    if v.startswith('0x'):
+        v = v[2:]
+    if presets.hex8(v):
+        return v
+    if re.fullmatch(r'[a-z0-9_]+', v):
+        return f'{joaat(v):08x}'
+    raise Stop(f'Invalid ped model "{value}".',
+               fix='Pass an 8-hex hash or a ped model name like player_lucia, player_jason, cs_vicki, cs_mandy.',
+               code='bad_args')
+
+
+def _classify_look(pid, name, model, is_gen, is_confirmed):
+    if pid == 'own':
+        return 'own'
+    if is_confirmed:
+        return 'confirmed'
+    hay = f'{pid} {name} {model}'
+    if NUDIST_RX.search(hay):
+        return 'nudist'
+    if CLUB_BEACH_RX.search(hay):
+        return 'club_beach'
+    if not is_gen or pid.startswith('story_'):
+        return 'story'
+    return 'ambient'
+
+
+def _looks_cache_path(version):
+    ver = re.sub(r'[^0-9A-Za-z.]+', '_', str(version or 'unknown'))
+    return workspace() / 'cache' / f'charlooks-{ver}.json'
+
+
+def _load_charlooks_from_sg_engine(home):
+    """Read all 1,306 presets cleanly from Save Garage's engine/charlooks.py without modifying Save Garage."""
+    eng_dir = str(home / 'engine')
+    added = eng_dir not in sys.path
+    if added:
+        sys.path.insert(0, eng_dir)
+    try:
+        cl = importlib.import_module('charlooks')
+        raw = cl._presets()
+        pc = getattr(cl, 'PLAYER_CONFIRMED', {}) or {}
+        out = []
+        for (who, pid), p in raw.items():
+            conf = bool(p.get('confirmed') or p.get('recipe') or pid in pc)
+            is_gen = bool(p.get('gen'))
+            name = p.get('name') or pid
+            model = p.get('model') or ''
+            cat = _classify_look(pid, name, model, is_gen, conf)
+            pc_info = pc.get(pid) if isinstance(pc.get(pid), dict) else None
+            note = (pc_info.get('note') if pc_info else '') or p.get('note') or ''
+            out.append({
+                'id': pid,
+                'who': who,
+                'name': name,
+                'model': model,
+                'category': cat,
+                'confirmed': conf,
+                'evidence': 'base' if pid == 'own' else ('console-confirmed' if conf else 'experimental-untested'),
+                'hasOutfit': bool(p.get('outfit')),
+                'note': note,
+                'about': p.get('about') or '',
+            })
+        return out
+    finally:
+        if added and eng_dir in sys.path:
+            sys.path.remove(eng_dir)
+
+
+def _load_charlooks_via_api(e):
+    gen = e.get('/api/charlooks/presets') or {}
+    out = []
+    for who, lst in gen.items():
+        for p in lst or []:
+            pid = p.get('id')
+            name = p.get('name') or pid
+            model = p.get('model') or ''
+            conf = bool(p.get('confirmed') or p.get('playerConfirmed'))
+            cat = _classify_look(pid, name, model, True, conf)
+            out.append({
+                'id': pid,
+                'who': who,
+                'name': name,
+                'model': model,
+                'category': cat,
+                'confirmed': conf,
+                'evidence': 'console-confirmed' if conf else 'experimental-untested',
+                'hasOutfit': bool(p.get('outfit')),
+                'note': p.get('note') or '',
+                'about': p.get('about') or '',
+            })
+    return out
+
+
+def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50):
+    """All 1,306 Save Garage character looks, cached per Save Garage version and filterable by character/category/words."""
+    home = sg.find_home()
+    ver = sg.version(home)
+    path = _looks_cache_path(ver)
+    if path.is_file() and not refresh:
+        items = load_json(path).get('looks') or []
+    else:
+        try:
+            items = _load_charlooks_from_sg_engine(home)
+        except Exception:
+            if e is not None:
+                items = _load_charlooks_via_api(e)
+            else:
+                with sg.Engine(home) as eng:
+                    items = _load_charlooks_via_api(eng)
+        write_json(path, {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'looks': items})
+
+    who_f = who.lower() if who else None
+    cat_f = category.lower() if category else None
+    words = [w for w in re.split(r'\W+', (query or '').lower()) if w]
+    out = []
+    for x in items:
+        if who_f and x['who'] != who_f:
+            continue
+        if cat_f and x['category'] != cat_f:
+            continue
+        if words:
+            hay = f'{x["id"]} {x["name"]} {x["model"]} {x["category"]} {x.get("note", "")}'.lower()
+            if not all(w in hay for w in words):
+                continue
+        out.append(x)
+    order = {c: i for i, c in enumerate(LOOK_CATEGORIES)}
+    out.sort(key=lambda x: (order.get(x['category'], 99), x['who'], x['name'].lower()))
+    return out[:limit] if limit else out
+
+
+# ------------------------------------------------------------------ 35 body sliders
+def sliders_catalog(home=None):
+    return sg.body_sliders(home)
+
+
+def parse_sliders(pairs, home=None):
+    """Parse ['chest-volume=0.6', 'butt-shape=0.9'] or ['e52a2d00=0.5'] -> (slider_dict, summary_list).
+
+    Numeric values snap to the nearest valid step offered by Save Garage's bodysliders.json.
+    Use 'none'/'clear'/'off' to clear a slider kit ('').
+    """
+    if not pairs:
+        return {}, []
+    sliders = sliders_catalog(home)
+    by_id = {s['id'].lower(): s for s in sliders}
+    by_slug = {s['slug']: s for s in sliders}
+    chosen = {}
+    summary = []
+    for raw in pairs:
+        if '=' not in str(raw):
+            raise Stop(f'Slider "{raw}" must use key=value (e.g. chest-volume=0.6).',
+                       fix='Run "gta6forge looks sliders" to see all 34 slider slugs and ranges.', code='bad_args')
+        k, v = str(raw).split('=', 1)
+        kl = k.strip().lower()
+        vl = v.strip().lower()
+        s = by_slug.get(kl) or by_id.get(kl)
+        if not s:
+            matches = [cand for cand in sliders if kl in cand['slug'] or kl in cand['name'].lower()]
+            if len(matches) == 1:
+                s = matches[0]
+            elif len(matches) > 1:
+                raise Stop(f'Slider "{k}" matches multiple sliders: {", ".join(m["slug"] for m in matches[:6])}.',
+                           fix='Use the exact slug from "gta6forge looks sliders".', code='bad_args')
+            else:
+                raise Stop(f'Unknown body slider "{k}".',
+                           fix='Run "gta6forge looks sliders" to list all 35 sliders.', code='bad_args')
+        if vl in ('', 'none', 'off', 'clear'):
+            chosen[s['id']] = ''
+            summary.append({'id': s['id'], 'slug': s['slug'], 'name': s['name'], 'value': None, 'kit': ''})
+            continue
+        try:
+            num = float(vl)
+        except ValueError:
+            raise Stop(f'Slider value "{v}" for {s["slug"]} must be a number ({s["min"]} to {s["max"]}) or "clear".',
+                       code='bad_args')
+        best = min(s['options'], key=lambda o: abs(o['value'] - num))
+        chosen[s['id']] = best['kit']
+        summary.append({'id': s['id'], 'slug': s['slug'], 'name': s['name'], 'requested': num,
+                        'value': best['value'], 'kit': best['kit']})
+    return chosen, summary
+
+
+# ------------------------------------------------------------------ look backups & edit builders
+def backup_dir():
+    d = workspace() / 'look-backups'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def save_look_backup(save_name, who, own_data):
+    """Save the character's original look snapshot from /api/charlooks/now before swapping."""
+    who = who.lower()
+    if not own_data:
+        return None
+    d = backup_dir()
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    safe_save = re.sub(r'[^A-Za-z0-9._-]+', '_', str(save_name or 'save'))
+    payload = {
+        'format': 'gta6forge-look-backup',
+        'version': 1,
+        'character': who,
+        'save': save_name,
+        'savedAt': time.strftime('%Y-%m-%d %H:%M:%S'),
+        'restore': own_data,
+    }
+    p = d / f'{who}-{safe_save}-{stamp}.json'
+    latest = d / f'{who}-latest.json'
+    write_json(p, payload)
+    write_json(latest, payload)
+    return p
+
+
+def load_look_backup(who, path=None):
+    who = who.lower()
+    p = Path(path) if path else (backup_dir() / f'{who}-latest.json')
+    if not p.is_file():
+        return None, None
+    data = load_json(p)
+    restore = data.get('restore') if isinstance(data, dict) and 'restore' in data else data
+    return restore, p
+
+
+def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=None):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    if not preset and not sliders:
+        raise Stop('Specify --preset <look_id> and/or --slider <slug=val>.', code='bad_args')
+    entry = {}
+    if preset:
+        entry['preset'] = preset
+        if parts:
+            bad = [p for p in parts if p not in PARTS]
+            if bad:
+                raise Stop(f'Unknown look part(s): {", ".join(bad)}.',
+                           fix=f'Valid parts: {", ".join(PARTS)}.', code='bad_args')
+            entry['parts'] = list(parts)
+        if own_skin:
+            entry['ownSkin'] = True
+    if sliders:
+        entry['shape'] = dict(sliders)
+    return {'charLooks': {'experimental': True, who: entry}}
+
+
+def build_restore_edit(who, backup=None):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    if backup:
+        return {'charLooks': {'experimental': True, who: {'restore': backup}}}
+    return {'charLooks': {'experimental': True, who: {'preset': 'own'}}}
+
+
+def build_npcdress_edit(who, kits):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    if not kits:
+        raise Stop('Provide at least one garment id for npcDress.', code='bad_args')
+    norm = []
+    for k in kits:
+        if isinstance(k, str):
+            norm.append([k.strip().lower(), '44e21c90'])
+        else:
+            norm.append([str(k[0]).strip().lower(), str(k[1]).strip().lower()])
+    return {'npcDress': {'experimental': True, who: {'kits': norm}}}
+
+
+# ------------------------------------------------------------------ mmChar (raw look kits & PlayerPed swap)
+def glitch_catalogue(refresh=False, e=None, kind=None, query='', limit=50):
+    """All mmChar look kits (tattoos, hair, colour, piercing, clothing, npc cosmetics), cached per SG version."""
+    home = sg.find_home()
+    ver = sg.version(home)
+    ver_s = re.sub(r'[^0-9A-Za-z.]+', '_', str(ver or 'unknown'))
+    path = workspace() / 'cache' / f'mmchar-{ver_s}.json'
+    if path.is_file() and not refresh:
+        data = load_json(path)
+    else:
+        def fetch(eng):
+            return eng.get('/api/mymods/char?cat=1')
+        if e is not None:
+            raw = fetch(e)
+        else:
+            with sg.Engine(home) as eng:
+                raw = fetch(eng)
+        data = {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'),
+                'catalogue': raw.get('catalogue') or [], 'models': raw.get('models') or []}
+        write_json(path, data)
+
+    words = [w for w in re.split(r'\W+', (query or '').lower()) if w]
+    kind_f = kind.lower() if kind else None
+    out = []
+    for x in data.get('catalogue') or []:
+        if kind_f and (x.get('k') or '').lower() != kind_f:
+            continue
+        if words:
+            hay = f'{x.get("id", "")} {x.get("n", "")} {x.get("k", "")} {x.get("c", "")}'.lower()
+            if not all(w in hay for w in words):
+                continue
+        out.append(x)
+    return {'models': data.get('models') or [], 'kits': out[:limit] if limit else out, 'total': len(data.get('catalogue') or [])}
+
+
+def build_mmchar_edit(who=None, add=None, drop=None, model=None):
+    edit = {'experimental': True}
+    if add or drop:
+        w = (who or 'lucia').lower()
+        if w not in WHO:
+            raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+        part = {}
+        if add:
+            part['add'] = [x.strip().lower().removeprefix('0x') for x in add if x.strip()]
+        if drop:
+            part['drop'] = [x.strip().lower().removeprefix('0x') for x in drop if x.strip()]
+        edit[w] = part
+    if model:
+        edit['model'] = resolve_ped_model(model)
+    if len(edit) == 1:
+        raise Stop('Specify --add, --drop, or --model for mmChar.', code='bad_args')
+    return {'mmChar': edit}
+
+
+# ------------------------------------------------------------------ Salon builders
+def build_barber_edit(who, style=None, colour=None, brows=None, lashes=None, beard=None, beard_colour=None, beard_reset=False):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    c = {}
+    for k, v in (('style', style), ('colour', colour), ('brows', brows), ('lashes', lashes),
+                 ('beard', beard), ('beardColour', beard_colour)):
+        if v:
+            c[k] = v.strip().lower()
+    if beard_reset:
+        c['beardReset'] = True
+    if not c:
+        raise Stop('Specify at least one barber option (--style, --colour, --brows, --lashes, --beard, --beard-colour, --beard-reset).',
+                   code='bad_args')
+    return {'barber': {who: c}}
+
+
+def build_story_hair_edit(style=None, colour='keep', repair=False):
+    c = {}
+    if repair:
+        c['repair'] = True
+    if style:
+        c['style'] = style.strip().lower()
+        c['colour'] = colour or 'keep'
+    if not c:
+        raise Stop('Specify --style <8-hex> and/or --repair.', code='bad_args')
+    return {'storyHair': {'lucia': c}}
+
+
+def build_tattoos_edit(who, add=None, remove=None):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    c = {}
+    if add:
+        c['add'] = [{'owner': who, 'item': x.strip().lower()} for x in add if x.strip()]
+    if remove:
+        c['remove'] = [{'owner': who, 'item': x.strip().lower()} for x in remove if x.strip()]
+    if not c:
+        raise Stop('Specify --add <hex,...> and/or --remove <hex,...>.', code='bad_args')
+    return {'tattoos': c}
+
+
+def build_nails_edit(who='lucia', manicure=None, pedicure=None):
+    who = (who or 'lucia').lower()
+    if who not in WHO:
+        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    c = {}
+    if manicure:
+        c['manicure'] = manicure.strip().lower()
+    if pedicure:
+        c['pedicure'] = pedicure.strip().lower()
+    if not c:
+        raise Stop('Specify --manicure <hex|none> and/or --pedicure <hex|none>.', code='bad_args')
+    return {'nails': {who: c}}
