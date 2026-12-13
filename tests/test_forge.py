@@ -238,6 +238,18 @@ class LooksAndSaveOps(Env):
         self.assertEqual(looks.build_barber_edit('jason', beard_reset=True)['barber']['jason']['beardReset'], True)
         self.assertEqual(looks.build_nails_edit('lucia', manicure='none')['nails']['lucia']['manicure'], 'none')
 
+    def test_looks_clean_flag_and_generated_warning(self):
+        a = cli.build_parser().parse_args(['looks', 'apply', '--preset', 'ped_5238feaf', '--clean', '--dry-run'])
+        self.assertTrue(a.clean)
+        res = saveops.cmd_looks(a)
+        self.assertTrue(any('Reset to the character' in c for c in res['whatYouGet']['changes']))
+        self.assertTrue(any('Generated look' in e for e in res['whatYouGet']['expect']))
+        b = cli.build_parser().parse_args(['looks', 'apply', '--preset', 'mandy', '--dry-run'])
+        self.assertFalse(b.clean)
+        res2 = saveops.cmd_looks(b)
+        self.assertFalse(any('Reset to the character' in c for c in res2['whatYouGet']['changes']))
+        self.assertFalse(any('Generated look' in e for e in res2['whatYouGet']['expect']))
+
     def test_apply_patch_dry_run_what_you_get(self):
         res = saveops.apply_patch(
             {'world': {'health': 'full'}},

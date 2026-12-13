@@ -156,6 +156,9 @@ def build_parser():
     p.add_argument('--parts', help='comma-separated parts: face,hair,body,outfit or "all" (default: face,hair,body; '
                                    'the look\'s outfit can leave saved-outfit slots unwearable)')
     p.add_argument('--own-skin', action='store_true', help='keep character\'s own skin overlay on NPC look')
+    p.add_argument('--clean', action='store_true',
+                   help='reset to the character\'s own look first, so no piece of the previous look stays in the save '
+                        '(use when switching looks, or to get an NPC look bare for dressing piece by piece)')
     p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable), e.g. --slider chest-volume=0.6')
     _add_target_flags(p)
 

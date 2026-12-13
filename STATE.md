@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.2.3 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
+Version: 0.2.4 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-companion.json are checked by tests).
 
 ## Map
 
@@ -32,8 +32,8 @@ Version: 0.2.3 (src/gta6forge/__init__.py owns it; CHANGELOG, STATE and uabs-com
 
 ## Gaps
 
-- Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass).
-- Still unconfirmed on console: nudist NPC look (`ped_5238feaf`), body sliders, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
+- Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass), generated nudist look face/hair (test 3, pass-partly: outfit excluded so not nude; saved outfits revert the head, single pieces do not).
+- Still unconfirmed on console: body sliders, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
 
 ## NEXT ACTION
 

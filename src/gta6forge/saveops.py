@@ -130,7 +130,7 @@ def _open_read_target(file_path=None, cloud=False):
 
 def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves=None, dry_run=False, yes=False,
                 wait=15, category='power', summary=None, evidence='tested', expect=None, pre_hook=None,
-                backup_note=None):
+                backup_note=None, pre_patch=None):
     """Execute or preview a Save Garage /api/patch edit on a local file or Xbox cloud saves.
 
     Produces a consistent "What You Get / What to Expect" report and never uploads to Xbox cloud without --yes
@@ -182,6 +182,10 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
                 if pre_hook and not dry_run:
                     pre_hook(e, file, name)
                 if not dry_run:
+                    if pre_patch:
+                        pre_edit = pre_patch(e, file, st) if callable(pre_patch) else pre_patch
+                        if pre_edit:
+                            e.job('/api/patch', dict(pre_edit, slot=file, selectionId=sel), f'Clearing {name}')
                     patch_body = dict(edit, slot=file, selectionId=sel)
                     job = e.job('/api/patch', patch_body, f'Patching {name}')
                     changed.append(name)
@@ -222,6 +226,10 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
                     else:
                         if pre_hook:
                             pre_hook(e, file, src.name)
+                        if pre_patch:
+                            pre_edit = pre_patch(e, file, st) if callable(pre_patch) else pre_patch
+                            if pre_edit:
+                                e.job('/api/patch', dict(pre_edit, slot=file, selectionId=sel), f'Clearing {src.name}')
                         patch_body = dict(edit, slot=file, selectionId=sel)
                         job = e.job('/api/patch', patch_body, f'Patching {src.name}')
                         data = e.get('/api/local-file?selectionId=' + sel)
@@ -423,10 +431,16 @@ def cmd_looks(a):
         ]
         if a.preset and 'outfit' in (parts or looks.PARTS_DEFAULT):
             expect.append('The look\'s own outfit can leave saved-outfit slots unwearable; drop "outfit" from --parts to keep the character\'s clothes.')
+        if a.preset and (str(a.preset).startswith('ped_') or ev == 'experimental-untested'):
+            expect.append('Generated look: choosing a saved outfit in game can put the character\'s own head back. Change single clothing pieces, or use "looks dress".')
+        clean = bool(getattr(a, 'clean', False)) and a.preset and a.preset != 'own'
+        if clean:
+            changes.append('Reset to the character\'s own look first (clears the previous look\'s face/hair/body pieces)')
         res = apply_patch(
             edit, file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes,
             wait=a.wait, category='playermodels', summary=changes, evidence=ev, expect=expect,
             pre_hook=_looks_backup_hook(who),
+            pre_patch={'charLooks': {'experimental': True, who: {'preset': 'own'}}} if clean else None,
             backup_note=f'Look snapshot auto-saved to workspace/look-backups/{who}-latest.json before write; undo with: gta6forge looks restore --who {who}',
         )
         if sl_sum:

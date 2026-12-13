@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- **`looks apply --clean`:** resets the character to their own look first, then writes the look, so no face/hair/body piece of a previous look stays in the save. Useful when switching looks, or to get an NPC look bare before dressing it piece by piece.
+- **Generated looks warn about saved outfits:** choosing a saved outfit in game can put the character's own head back on a look that has no render cache; single clothing pieces and `looks dress` keep it.
+- `known-limits.json` records the wardrobe behaviour seen on Xbox: saved outfits reset the head, single pieces do not, and clothes a look wrote into the worn record stay after switching looks.
+
 ## 0.2.3
 
 - **`looks apply` keeps the character's clothes by default:** it writes face, hair and body only. `--parts all` (or `--parts face,hair,body,outfit`) still writes the look's own outfit, and the What-You-Get block warns that it can leave saved-outfit slots unwearable. Console-verified on Xbox: with the outfit part the wardrobe soft-locked; with face/hair/body the wardrobe stayed usable and every Lucia garment could be worn on the look.
