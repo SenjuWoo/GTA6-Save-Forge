@@ -281,7 +281,7 @@ def parse_sliders(pairs, home=None):
         except ValueError:
             raise Stop(f'Slider value "{v}" for {s["slug"]} must be a number ({s["min"]} to {s["max"]}) or "clear".',
                        code='bad_args')
-        best = min(s['options'], key=lambda o: abs(o['value'] - num))
+        best = min(s['options'], key=lambda o: (abs(o['value'] - num), -o['value']))
         chosen[s['id']] = best['kit']
         summary.append({'id': s['id'], 'slug': s['slug'], 'name': s['name'], 'requested': num,
                         'value': best['value'], 'kit': best['kit']})

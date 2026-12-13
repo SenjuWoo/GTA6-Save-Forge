@@ -264,6 +264,19 @@ class LooksAndSaveOps(Env):
             looks.body_preset('nope')
         self.assertEqual(c.exception.code, 'bad_args')
 
+    def test_slider_tie_snaps_up(self):
+        # 0.5 sits between the 0.4 and 0.6 muscle steps: take the higher one rather than the lower
+        fake = [{'id': '127bfc6a', 'slug': 'muscle-butt', 'name': 'Muscle: butt', 'min': 0.0, 'max': 1.0,
+                 'options': [{'value': v, 'kit': 'k%.1f' % v} for v in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]}]
+        orig = looks.sliders_catalog
+        looks.sliders_catalog = lambda home=None: fake
+        try:
+            chosen, summ = looks.parse_sliders(['muscle-butt=0.5'])
+        finally:
+            looks.sliders_catalog = orig
+        self.assertEqual(summ[0]['value'], 0.6)
+        self.assertEqual(chosen['127bfc6a'], 'k0.6')
+
     def test_apply_patch_dry_run_what_you_get(self):
         res = saveops.apply_patch(
             {'world': {'health': 'full'}},

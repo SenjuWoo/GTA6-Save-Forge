@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9
+
+- **Slider ties snap up:** a value exactly between two of the game's steps (0.5 on a 0.2-step muscle slider, for instance) now takes the higher step instead of the lower one, so `--slider muscle-butt=0.5` gives 0.6 rather than 0.4.
+
 ## 0.2.8
 
 - **`thicc` and `thicc-belly` retuned on console:** chest volume/weight 0.7 with lift 0.6, butt weight 0.3 with shape 0.7 and muscle 0.5, hips at her own 0.2, thighs weight 0.6 / width 0.7. Above that the chest slips on some tops and a heavier butt reads as a round "apple" instead of shape. `max` still sets every slider to its own ceiling for the extreme look.
