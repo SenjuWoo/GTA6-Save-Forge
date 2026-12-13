@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- **The portable zip now ships `docs/`**, so `docs/FINDINGS.md` (the console findings) travels with the download instead of living only in the repo. A release test builds the zip and asserts the file is inside.
+
 ## 0.7.0
 
 - **`docs/FINDINGS.md`:** everything proven on a console in one place — slider semantics and steps, the fat-scale maths, look parts and skin, what the game ignores (`mmChar` PlayerPed), what it refuses (NPC-only garments), saved-outfit behaviour and the slot-restore technique, and the photo-mode/camera finding.

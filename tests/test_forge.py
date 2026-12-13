@@ -468,6 +468,20 @@ class Saves(unittest.TestCase):
 
 
 class Release(unittest.TestCase):
+    def test_release_zip_ships_the_findings(self):
+        """The portable zip must carry docs/, so the console findings travel with the download."""
+        import importlib.util
+        import tempfile
+        import zipfile
+        spec = importlib.util.spec_from_file_location('build_release', ROOT / 'scripts' / 'build_release.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            mod.DIST = Path(td)
+            z = mod.portable_zip('test')
+            names = zipfile.ZipFile(z).namelist()
+        self.assertTrue(any(n.endswith('docs/FINDINGS.md') for n in names), names[:5])
+
     def test_version_mirrors(self):
         ch = (ROOT / 'CHANGELOG.md').read_text('utf-8')
         self.assertIn(f'## {__version__}', ch)

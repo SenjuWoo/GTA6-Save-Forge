@@ -37,7 +37,7 @@ def portable_zip(ver: str) -> pathlib.Path:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for name in PORTABLE_FILES:
             z.write(ROOT / name, f"{APP}/{name}")
-        for base in ("src", "skills"):
+        for base in ("src", "skills", "docs"):
             for p in sorted((ROOT / base).rglob("*")):
                 if p.is_file() and "__pycache__" not in p.parts and not any(x.endswith(".egg-info") for x in p.parts) and p.suffix != ".pyc":
                     z.write(p, f"{APP}/{p.relative_to(ROOT).as_posix()}")
