@@ -29,7 +29,10 @@ if ($DryRun) {
 $py = Get-Command python -ErrorAction SilentlyContinue
 $sgPy = Join-Path $env:LOCALAPPDATA 'Programs\Save Garage\app\python\python.exe'
 if ($py) {
-  & $py.Source -m venv (Join-Path $root '.venv')
+  # build the venv from the base interpreter, never from another tool's venv that happens to be first on PATH
+  $basePy = (& $py.Source -c 'import sys; print(getattr(sys, "_base_executable", sys.executable))').Trim()
+  if (-not $basePy -or -not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
+  & $basePy -m venv (Join-Path $root '.venv')
   $venvPy = Join-Path $root '.venv\Scripts\python.exe'
   & $venvPy -m pip install --quiet --disable-pip-version-check -e $root
   if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }

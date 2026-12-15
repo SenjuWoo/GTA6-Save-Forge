@@ -19,5 +19,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python -c "import os,pathlib,re; v=os.environ['GITHUB_REF_NAME'].lstrip('v'); t=pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8'); m=re.search(r'^## '+re.escape(v)+r'\s*\n(.*?)(?=^## |\Z)', t, re.M|re.S); pathlib.Path('release-notes.md').write_text((m.group(1).strip() if m else 'GTA 6 Save Forge '+v)+'\n', encoding='utf-8')"
-          gh release create "${GITHUB_REF_NAME}" --title "GTA 6 Save Forge ${GITHUB_REF_NAME#v}" --notes-file release-notes.md dist/GTA6-Save-Forge-win64.zip dist/gta6_save_forge-*.whl dist/gta6_save_forge-*.tar.gz dist/SHA256SUMS.txt || \
-          gh release upload "${GITHUB_REF_NAME}" dist/GTA6-Save-Forge-win64.zip dist/gta6_save_forge-*.whl dist/gta6_save_forge-*.tar.gz dist/SHA256SUMS.txt --clobber
+          # a published asset is never replaced: if the release already exists this step fails, and the fix is a new patch version
+          gh release create "${GITHUB_REF_NAME}" --title "GTA 6 Save Forge ${GITHUB_REF_NAME#v}" --notes-file release-notes.md dist/GTA6-Save-Forge-win64.zip dist/gta6_save_forge-*.whl dist/gta6_save_forge-*.tar.gz dist/SHA256SUMS.txt
