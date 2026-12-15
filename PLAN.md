@@ -1,15 +1,8 @@
 # PLAN: GTA 6 Save Forge
 
-No open tasks. Completed work for 0.2.0 and 0.2.1 lives in `CHANGELOG.md`, `STATE.md`, and git history.
+Pending and active rows only. Finished work lives in `CHANGELOG.md` and git.
 
-## Decisions
-- Organize all commands, `capabilities`, `guide`, `menu`, `README.md`, and `SKILL.md` into 7 clear categories so users and AI agents immediately see what exists and what to expect.
-- Support both `charLooks` (console-confirmed NPC look swap) and `mmChar` (`PlayerPed` model swap / raw kit glitches), with auto-backups to `workspace/look-backups/` before `charLooks` writes.
-- Every mutating operation defaults to clear `--dry-run` / `--file` / `--cloud` safety: never upload to Xbox cloud without `--yes` (or interactive prompt).
-
-## Assumptions
-- Save Garage 1.60.0 remains installed and closed when running `gta6forge` engine commands.
-- Headless Edge/Chrome remains available for 3D previews.
-
-## Risks
-- `mmChar` direct `PlayerPed` swap and unconfirmed generated NPC looks are marked `experimental-untested` by Save Garage; surfaced clearly in `whatYouGet.evidence` and `expect`.
+| Id | Status | Row |
+|---|---|---|
+| P1 | pending | Catalogue counts: help strings, `capabilities`, README and SKILL quote Save Garage 1.60 counts (1,306 looks). Save Garage 1.63.0 lists 1,422. Take the counts from the live catalogue (or drop the exact numbers) and test that no fixed count is left in the help text. |
+| P2 | idea | `gta6forge saves` took about 32 s once (Xbox cloud listing). Measure a few runs; if it holds, add a short-TTL cache in `workspace/cache` with `--refresh`. |

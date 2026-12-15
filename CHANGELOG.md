@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- **`plan` sends look and body asks to `looks`:** "make lucia thicc", "look like andrea", "curvy body shape" and "closet" now route to `looks apply` (example: `looks apply --who lucia --preset andrea --body thicc --fat 2 --dry-run`) instead of the outfit maker. "Fat" routes to `world` (the game's own weight level). Garment asks such as "black bikini" or "slim fit black dress" still go to `make`.
+- **A wrong look id stops the dry run:** `looks apply --preset nosuchlook --dry-run` exits 2 with `code: unknown_look`, up to five close matches and a `next` command. When the look catalogue cannot be read, the dry run still runs and says the id was not checked.
+- **`guide` is small by default:** one line per command (about 4 KB instead of 35 KB). `guide <command>` lists its actions, `guide <command> <action>` its options, `guide --full` everything.
+- **Bounded listings:** `looks list`, `catalog`, `outfits-builtin`, `items search`, `teleport list` and `looks glitch-catalog` return 20 rows by default; `--full` returns every match. `looks sliders` leaves out the per-step kit ids unless `--full`.
+- **Usage errors under `--json`** (or piped) are one JSON envelope on stdout, `code: bad_args` with `fix` and `next` (the guide command for that subcommand), exit 2, stderr empty. JSON is compact when piped.
+- **`doctor` reports installed-skill drift** by content hash (the copies in `~/.claude/skills` and `~/.agents/skills`) and configured paths that no longer exist, as warnings with a fix.
+- **Smaller download:** the portable zip ships the Markdown docs, `AGENTS.md` and `CLAUDE.md`, and no longer carries the 2.9 MB of README art from `docs/presentation/`. A local `build_release.py` clears earlier builds first, so `SHA256SUMS.txt` lists only this version.
+- `AGENTS.md` is the one home of the agent contract (with the release steps, ending with `Install.ps1`); `CLAUDE.md` loads it. CI adds Python 3.14; CodeQL and Dependabot (GitHub Actions) are configured. The release workflow no longer replaces published assets.
+
 ## 0.8.0
 
 - **Console findings completed.** `docs/FINDINGS.md` now carries the tested look ranking (Andrea > Mandy > Vicki on Lucia, with the reason each one behaves differently), and the slot discipline that decides whether a send is visible at all: the game loads the newest manual save, a new save in game moves that target, and an already-current autosave answers `no_change` and stops the batch.
