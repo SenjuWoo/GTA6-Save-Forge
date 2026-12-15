@@ -24,6 +24,11 @@ PORTABLE_FILES = [
     "LICENSE",
     "THIRD-PARTY.md",
     "CHANGELOG.md",
+    "STATE.md",
+    "PLAN.md",
+    "DECISIONS.md",
+    "pyproject.toml",
+    "uabs-companion.json",
 ]
 
 
@@ -34,10 +39,11 @@ def version() -> str:
 
 
 def portable_files() -> list[pathlib.Path]:
-    """Everything the portable zip carries: the launchers and docs above, src/ and skills/ whole, and from docs/
+    """Everything the portable zip carries: the launchers, docs and records above, src/, skills/, scripts/ and
+    tests/ whole (AGENTS.md names the builder and the test runner, and the tests read the records), and from docs/
     only the Markdown (docs/presentation/ holds README art that renders from the repo, not the download)."""
     files = [ROOT / name for name in PORTABLE_FILES]
-    for base, pattern in (("src", "*"), ("skills", "*"), ("docs", "*.md")):
+    for base, pattern in (("src", "*"), ("skills", "*"), ("scripts", "*"), ("tests", "*"), ("docs", "*.md")):
         for p in sorted((ROOT / base).rglob(pattern)):
             if p.is_file() and "__pycache__" not in p.parts and not any(x.endswith(".egg-info") for x in p.parts) \
                     and p.suffix != ".pyc" and "presentation" not in p.relative_to(ROOT).parts:

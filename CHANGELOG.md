@@ -9,6 +9,7 @@
 - **Usage errors under `--json`** (or piped) are one JSON envelope on stdout, `code: bad_args` with `fix` and `next` (the guide command for that subcommand), exit 2, stderr empty. JSON is compact when piped.
 - **`doctor` reports installed-skill drift** by content hash (the copies in `~/.claude/skills` and `~/.agents/skills`) and configured paths that no longer exist, as warnings with a fix.
 - **Smaller download:** the portable zip ships the Markdown docs, `AGENTS.md` and `CLAUDE.md`, and no longer carries the 2.9 MB of README art from `docs/presentation/`. A local `build_release.py` clears earlier builds first, so `SHA256SUMS.txt` lists only this version.
+- **The download carries every file its docs name:** `STATE.md`, `PLAN.md`, `DECISIONS.md`, `scripts/build_release.py` and `tests/` now ship in the zip, so `Install.ps1` run from the download no longer stops with "tests failed" (its test step had no `tests/run_tests.py` to run), and the `python tests/run_tests.py` verify step in `AGENTS.md` works there. A release test reads every backtick-quoted file name in the shipped docs and fails when the zip lacks one that is not on its short repo-or-runtime-only list.
 - `AGENTS.md` is the one home of the agent contract (with the release steps, ending with `Install.ps1`); `CLAUDE.md` loads it. CI adds Python 3.14; CodeQL and Dependabot (GitHub Actions) are configured. The release workflow no longer replaces published assets.
 
 ## 0.8.0

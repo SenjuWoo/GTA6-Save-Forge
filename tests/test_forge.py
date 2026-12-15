@@ -676,7 +676,7 @@ class Release(unittest.TestCase):
         return mod
 
     def test_release_zip_ships_the_docs_but_not_the_art(self):
-        """The zip carries every documented file (findings, agent contract, skill), never the README art."""
+        """The zip carries the findings, agent contract and skill, never the README art."""
         import zipfile
         mod = self.builder()
         with tempfile.TemporaryDirectory() as td:
@@ -689,6 +689,49 @@ class Release(unittest.TestCase):
             self.assertIn(f'GTA6-Save-Forge/{want}', names)
         self.assertFalse([n for n in names if 'presentation' in n or n.endswith(('.jpg', '.png', '.gif'))])
         self.assertFalse([n for n in names if '__pycache__' in n or '.egg-info' in n])
+
+    # Named in the shipped docs but not meant to travel in the zip: the GitHub workflow runs on GitHub, dist/ is
+    # what the builder writes, and workspace/ (with its sub-folders) is private data the forge creates at run time.
+    REPO_OR_RUNTIME_ONLY = {'release.yml', 'dist/', 'workspace/', 'workspace/look-backups/', 'cache/', 'logs/',
+                            'look-backups/', 'previews/', 'share/', '.sgoutfit.json'}
+    SHIPPED_DOCS = ('AGENTS.md', 'CLAUDE.md', 'README.md', 'THIRD-PARTY.md', 'docs/FINDINGS.md',
+                    'skills/gta6-save-forge/SKILL.md')
+
+    @staticmethod
+    def doc_file_names(text):
+        """Backtick-quoted words that name a file (a known extension) or a folder (ends in /)."""
+        out = set()
+        for quoted in re.findall(r'`([^`\n]+)`', text):
+            for w in quoted.split():
+                if re.search(r'\.(md|py|cmd|ps1|bat|json|toml|txt|yml)$', w) or (w.endswith('/') and w[0] != '-'):
+                    out.add(w)
+        return out
+
+    def test_release_zip_ships_every_file_the_docs_name(self):
+        """Each file or folder the shipped docs name in backticks is in the zip, or on the explicit allowlist."""
+        import fnmatch
+        import zipfile
+        mod = self.builder()
+        with tempfile.TemporaryDirectory() as td:
+            mod.DIST = Path(td)
+            with zipfile.ZipFile(mod.portable_zip('test')) as zf:
+                rel = [n.split('/', 1)[1] for n in zf.namelist()]
+        for doc in self.SHIPPED_DOCS:
+            self.assertIn(doc, rel)
+            missing = []
+            for name in sorted(self.doc_file_names((ROOT / doc).read_text('utf-8'))):
+                if name in self.REPO_OR_RUNTIME_ONLY:
+                    continue
+                if name.endswith('/'):
+                    found = any(r.startswith(name) or ('/' + name) in r for r in rel)
+                else:   # a path from the root, or a bare name / glob as in the AGENTS map (cli.py, knowledge/*.json)
+                    found = any(fnmatch.fnmatchcase(r, name) or fnmatch.fnmatchcase(r, '*/' + name) for r in rel)
+                if not found:
+                    missing.append(name)
+            self.assertEqual(missing, [], f'{doc} names files the zip does not carry')
+        for want in ('STATE.md', 'PLAN.md', 'DECISIONS.md', 'scripts/build_release.py', 'tests/run_tests.py',
+                     'tests/test_forge.py', 'tests/fixtures/lucia-curated-codes.txt', 'pyproject.toml'):
+            self.assertIn(want, rel)
 
     def test_clean_dist_drops_old_builds(self):
         mod = self.builder()
