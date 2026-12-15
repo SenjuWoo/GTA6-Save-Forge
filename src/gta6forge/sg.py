@@ -41,7 +41,7 @@ def find_home(required=True):
 
 
 def version(home):
-    """Save Garage's version, read from its engine (VERSION = '1.60.0' in engine/app.py), else build.json."""
+    """Save Garage's version, read from its engine (VERSION = 'x.y.z' in engine/app.py), else build.json."""
     try:
         m = re.search(r"^VERSION = '([^']+)'", (home / 'engine' / 'app.py').read_text('utf-8', 'replace')[:20000], re.M)
         if m:

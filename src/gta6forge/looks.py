@@ -1,6 +1,6 @@
 """Playermodels, NPC look swaps (1,306 presets), 35 body sliders, npcDress, mmChar glitches, and Salon helpers.
 
-Two playermodel swap routes exist in Save Garage 1.60.0:
+Two playermodel swap routes exist in Save Garage 1.60+:
   1. charLooks (recommended / console-confirmed): keeps PlayerPed as player_lucia/player_jason and writes the target
      NPC's face, hair, body, and/or outfit into the character's look records + worn cache (used by community Mandy,
      Vicki, Sexyy Red, Valentina, Niko Bellic, Nicole, Andrea, Dre'Quan saves).
@@ -8,6 +8,7 @@ Two playermodel swap routes exist in Save Garage 1.60.0:
 
 Before any charLooks edit, save_look_backup() preserves the character's original look records for byte-exact restore.
 """
+import difflib
 import importlib
 import re
 import sys
@@ -187,6 +188,45 @@ def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50
     order = {c: i for i, c in enumerate(LOOK_CATEGORIES)}
     out.sort(key=lambda x: (order.get(x['category'], 99), x['who'], x['name'].lower()))
     return out[:limit] if limit else out
+
+
+def look_ids():
+    """Every look id Save Garage knows (either character), lowercased; None when the catalogue cannot be read.
+
+    Uses the per-version cache, else reads Save Garage's engine data in-process; it never starts the engine, so an
+    offline dry run keeps working.
+    """
+    home = sg.find_home(required=False)
+    if not home:
+        return None
+    try:
+        ver = sg.version(home)
+        path = _looks_cache_path(ver)
+        if path.is_file():
+            items = load_json(path).get('looks') or []
+        else:
+            items = _load_charlooks_from_sg_engine(home)
+            write_json(path, {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'looks': items})
+    except Exception:
+        return None
+    return {str(x.get('id') or '').lower() for x in items if x.get('id')} or None
+
+
+def check_look(preset):
+    """Stop on a look id Save Garage does not have (with close matches); a note when it could not be checked."""
+    key = str(preset or '').strip().lower()
+    if not key or key == 'own':
+        return None
+    ids = look_ids()
+    if ids is None:
+        return ('Look id not checked: the Save Garage look catalogue could not be read, so a wrong id only fails '
+                'on the real write.')
+    if key in ids:
+        return None
+    near = difflib.get_close_matches(key, sorted(ids), n=5, cutoff=0.6)
+    raise Stop(f'Unknown look "{preset}".' + (f' Close matches: {", ".join(near)}.' if near else ''),
+               fix='Find the look id with "gta6forge looks list --query <words>".', code='unknown_look',
+               next_cmd=f'gta6forge looks list --query {near[0] if near else key}')
 
 
 # ------------------------------------------------------------------ 35 body sliders

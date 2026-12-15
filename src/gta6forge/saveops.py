@@ -1,4 +1,4 @@
-"""Full Save Garage 1.60.0 save operations, categorized AI capabilities map, and "What You Get / What to Expect" envelope.
+"""Full Save Garage (1.60+) save operations, categorized AI capabilities map, and "What You Get / What to Expect" envelope.
 
 Seven categories organize every feature across CLI, JSON output, guide, menu, and agent skill:
   1. outfits      - Outfits & Wardrobe (Lucia & Jason garments, describe-to-outfit, presets, 3D previews, install)
@@ -409,6 +409,9 @@ def cmd_looks(a):
         lines = [f'{len(sl)} body sliders (use with: gta6forge looks apply --who lucia --slider slug=val)']
         for s in sl:
             lines.append(f'  {s["slug"]:<24} [{s["category"]:<9}] {s["min"]:>4}..{s["max"]:<4}  ({s["name"]})')
+        if not getattr(a, 'full', False):
+            # the per-step kit ids are only needed to write a raw edit; --full keeps them
+            sl = [dict({k: v for k, v in s.items() if k != 'options'}, steps=len(s.get('options') or [])) for s in sl]
         return {'ok': True, 'count': len(sl), 'sliders': sl, 'lines': lines}
 
     if act == 'apply':
@@ -418,6 +421,7 @@ def cmd_looks(a):
             parts = list(looks.PARTS)
         sliders, sl_sum = looks.parse_sliders((looks.body_preset(a.body, getattr(a, 'body_scale', 1.0), getattr(a, 'fat', None)) if getattr(a, 'body', None) else []) + (a.slider or []))
         edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders)
+        unchecked = looks.check_look(a.preset)      # an unknown id stops here, so a typo never passes a dry run
         changes = []
         if getattr(a, 'body', None):
             fat_note = f', fat level {a.fat} -> {looks.fat_offset(a.fat):+g} mass' if getattr(a, 'fat', None) is not None else ''
@@ -436,6 +440,8 @@ def cmd_looks(a):
             expect.append('The look\'s own outfit can leave saved-outfit slots unwearable; drop "outfit" from --parts to keep the character\'s clothes.')
         if a.preset and (str(a.preset).startswith('ped_') or ev == 'experimental-untested'):
             expect.append('Generated look: choosing a saved outfit in game can put the character\'s own head back. Change single clothing pieces, or use "looks dress".')
+        if unchecked:
+            expect.append(unchecked)
         clean = bool(getattr(a, 'clean', False)) and a.preset and a.preset != 'own'
         if clean:
             changes.append('Reset to the character\'s own look first (clears the previous look\'s face/hair/body pieces)')

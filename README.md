@@ -147,9 +147,9 @@ write-up in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 ## For AI agents
 
-Every command speaks JSON when piped, or with `--json`. Exit codes: `0` done, `1` check failed, `2` stopped (`error`, `code`, `fix`), `130` cancelled.
+Every command speaks JSON when piped, or with `--json`. The agent contract (output, exit codes, non-interactive rules, release) is [AGENTS.md](AGENTS.md).
 
-1. Run `gta6forge capabilities` (returns all 7 categories + counts) and `gta6forge inspect` (reads current save state).
+1. Run `gta6forge guide` (every command in one line; `gta6forge guide <command>` for its options), `gta6forge capabilities` (all 7 categories + counts) and `gta6forge inspect` (reads current save state).
 2. Use `catalog`, `outfits-builtin`, `looks list`, `looks sliders`, `items search`, `teleport list` to pick exact hashes/sliders.
 3. Preview any mutation with `--dry-run` (reads `whatYouGet`: changes, evidence tier, expectations, backup info, exact `edit` JSON), then write with `--file <SARC000N>` or `--cloud --yes`.
 4. Combine multiple subsystems in a single save write with `gta6forge patch --data '{...}'`, or hit any Save Garage endpoint with `gta6forge api GET|POST /api/...`.

@@ -5,8 +5,7 @@ description: Use for GTA VI (GTA 6) save editing through Save Garage - Lucia & J
 
 # GTA 6 Save Forge
 
-`gta6forge` (or `gta6forge.cmd`). JSON when piped or with `--json`; exit `0` done, `1` check failed, `2` stopped (`error`, `code`, `fix`), `130` cancelled.
-Start any session with `gta6forge capabilities` (returns all 7 categories + live counts) or `gta6forge doctor --live`.
+Start with the CLI, not this page: `gta6forge guide` (every command, one line each; `gta6forge guide looks apply` for one command's options), `gta6forge capabilities` (7 categories + counts), `gta6forge plan "<request>"` (which command), `gta6forge doctor` (setup). The output, exit-code and non-interactive contract lives in the forge's `AGENTS.md`. Below: the recipes and console findings the CLI cannot tell you.
 
 ## Target & Safety Rules
 

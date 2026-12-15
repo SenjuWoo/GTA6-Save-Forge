@@ -27,9 +27,9 @@ def workspace():
 class Stop(Exception):
     """A plain-language reason a command stopped, with the fix."""
 
-    def __init__(self, message, fix='', code='stopped'):
+    def __init__(self, message, fix='', code='stopped', next_cmd=None):
         super().__init__(message)
-        self.fix, self.code = fix, code
+        self.fix, self.code, self.next_cmd = fix, code, next_cmd
 
 
 # ------------------------------------------------------------------ output
@@ -50,7 +50,10 @@ def say(msg=''):
 
 def emit(result, as_json):
     if as_json:
-        sys.stdout.write(json.dumps(result, indent=1, ensure_ascii=False) + '\n')
+        # compact for agents and pipes; indented only when a person asked for --json at a terminal
+        tty = sys.stdout.isatty()
+        sys.stdout.write(json.dumps(result, indent=1 if tty else None, separators=None if tty else (',', ':'),
+                                    ensure_ascii=False) + '\n')
         return
     for line in result.get('lines') or []:
         print(line)

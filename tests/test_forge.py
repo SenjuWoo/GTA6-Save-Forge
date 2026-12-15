@@ -2,10 +2,11 @@ import io
 import json
 import os
 import re
+import shlex
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -430,6 +431,204 @@ class Cli(Env):
         self.assertEqual((code, d['code']), (2, 'no_save_garage'))
 
 
+class FakeEngine:
+    """Stands in for the Save Garage engine: any write or send fails the test."""
+
+    def __init__(self, *a, **k):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def state(self):
+        return {'xboxCloud': {'canRestore': True}}
+
+    def job(self, *a, **k):
+        raise AssertionError(f'engine job started: {a}')
+
+    def post(self, *a, **k):
+        raise AssertionError(f'engine post: {a}')
+
+
+class AgentContract(Env):
+    """Every claim AGENTS.md makes, run."""
+    CEILING = 8 * 1024
+
+    def run_raw(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = cli.main(list(args))
+            except SystemExit as e:
+                code = e.code
+        return code, out.getvalue(), err.getvalue()
+
+    def test_agents_md_is_the_one_contract_and_its_commands_parse(self):
+        agents = (ROOT / 'AGENTS.md').read_text('utf-8')
+        self.assertLess(len(agents.encode('utf-8')), 6 * 1024)
+        self.assertEqual((ROOT / 'CLAUDE.md').read_text('utf-8').strip(), '@AGENTS.md')
+        named = re.findall(r'`gta6forge ([^`]+)`', agents)
+        self.assertGreaterEqual(len(named), 6)
+        ap = cli.build_parser()
+        for c in named:
+            ap.parse_args(shlex.split(c))          # every command the contract names exists with those flags
+        skill = (ROOT / 'skills' / 'gta6-save-forge' / 'SKILL.md').read_text('utf-8')
+        self.assertNotIn('<!--', skill)
+        self.assertNotRegex(skill, r'(?i)exit `?0`? done')  # the contract is not repeated in the skill
+        self.assertIn('gta6forge guide', skill)
+
+    def test_listings_stay_under_8kb_compact_by_default(self):
+        sub = cli._subparsers(cli.build_parser())
+        drill = [('guide', n) for n in sub.choices]
+        drill += [('guide', n, act) for n, p in sub.choices.items() if cli._subparsers(p)
+                  for act in cli._subparsers(p).choices]
+        for args in [('guide',), ('capabilities',), ('doctor',), ('plan', 'make lucia thicc')] + drill:
+            code, out, err = self.run_raw(*args, '--json')
+            self.assertLess(len(out.encode('utf-8')), self.CEILING, args)
+            self.assertEqual(out.count('\n'), 1, args)      # one compact line when not a terminal
+            json.loads(out)
+        self.assertLess(len(self.run_raw('guide', '--json')[1].encode('utf-8')), 5000)  # the first call of a session
+        code, out, _ = self.run_raw('guide', '--full', '--json')
+        d = json.loads(out)
+        self.assertTrue(all('options' in c for c in d['commands']))
+        looks_cmd = next(c for c in d['commands'] if c['command'] == 'looks')
+        self.assertIn('apply', [x['action'] for x in looks_cmd['actions']])
+
+    def test_guide_drills_into_one_command(self):
+        code, out, _ = self.run_raw('guide', 'looks', 'apply', '--json')
+        d = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual([x['action'] for x in d['actions']], ['apply'])
+        flags = {f for o in d['actions'][0]['options'] for f in o['flags']}
+        self.assertTrue({'--preset', '--body', '--fat', '--dry-run', '--cloud'} <= flags)
+        for args, nxt in ((('guide', 'nope'), 'gta6forge guide'), (('guide', 'looks', 'nope'), 'gta6forge guide looks')):
+            code, out, _ = self.run_raw(*args, '--json')
+            d = json.loads(out)
+            self.assertEqual((code, d['code'], d['next']), (2, 'bad_args', nxt))
+
+    def test_usage_error_is_one_json_envelope(self):
+        for args, nxt in ((['--json', 'looks', 'apply', '--nope'], 'gta6forge guide looks apply'),
+                          (['--json', 'bogus'], 'gta6forge guide'),
+                          (['looks', '--json'], 'gta6forge guide looks'),
+                          (['--json', 'plan'], 'gta6forge guide plan'),
+                          (['looks', 'apply', '--fat', '9', '--json'], 'gta6forge guide looks apply')):
+            code, out, err = self.run_raw(*args)
+            self.assertEqual((code, err), (2, ''), args)
+            d = json.loads(out)
+            self.assertEqual((d['ok'], d['code'], d['next']), (False, 'bad_args', nxt), args)
+            self.assertTrue(d['error'] and d['fix'], args)
+            self.assertNotIn('choose from', d['error'])
+
+    def test_help_and_version_start_nothing(self):
+        with mock.patch.object(sg, 'Engine', side_effect=AssertionError('engine started')), \
+                mock.patch('builtins.input', side_effect=AssertionError('prompted')):
+            for args in (['--version'], ['--help'], ['looks', 'apply', '--help'], ['guide', '--help']):
+                code, out, err = self.run_raw(*args)
+                self.assertEqual(code, 0, args)
+                self.assertTrue(out, args)
+            self.assertIn(__version__, self.run_raw('--version')[1])
+
+    def test_no_prompt_off_a_terminal(self):
+        with mock.patch('builtins.input', side_effect=AssertionError('prompted')):
+            code, out, _ = self.run_raw('--json')                  # no command: the menu prints the guide
+            self.assertEqual(code, 0)
+            self.assertEqual(len(json.loads(out)['categories']), 7)
+            with mock.patch.object(sg, 'Engine', FakeEngine):
+                code, out, _ = self.run_raw('restore', '--json')
+            self.assertEqual((code, json.loads(out)['code']), (2, 'needs_yes'))
+            slots = [{'file': 'sdimg_SAVEDATASARC0003'}]
+            saves = {'SARC0003': {'title': 'Test', 'savedAt': '2026-12-13T02:05:23+00:00'}}
+            with mock.patch.object(sg, 'Engine', FakeEngine), \
+                    mock.patch.object(sg, 'xbox_open', lambda e: ('sel', slots, saves)), \
+                    mock.patch.object(sg, 'upload', side_effect=AssertionError('sent')):
+                code, out, _ = self.run_raw('world', 'set', '--health', 'full', '--cloud', '--json')
+            d = json.loads(out)
+            self.assertEqual(code, 0)
+            self.assertTrue(d['dryRun'])
+            self.assertEqual(d['results'][0]['result'], 'would patch')
+
+    def test_listings_default_to_20_rows_and_full_lifts_it(self):
+        ap = cli.build_parser()
+        for args in (['looks', 'list'], ['catalog'], ['outfits-builtin'], ['items', 'search'], ['teleport', 'list'],
+                     ['looks', 'glitch-catalog']):
+            self.assertEqual(ap.parse_args(args).limit, 20, args)
+            self.assertTrue(ap.parse_args(args + ['--full']).full, args)
+        spots = [{'id': f's-{i}', 'area': 'Vice City', 'name': f'Vice City spot #{i}', 'what': '', 'n': i,
+                  'kind': 'save', 'x': -1364.527344, 'y': 372.520416, 'z': 2.400885} for i in range(150)]
+        with mock.patch.object(sg, 'teleport_spots', lambda home=None: {'spots': spots, 'areas': ['Vice City']}):
+            code, out, _ = self.run_raw('teleport', 'list', '--json')
+            self.assertEqual(json.loads(out)['count'], 20)
+            self.assertLess(len(out.encode('utf-8')), self.CEILING)
+            code, out, _ = self.run_raw('teleport', 'list', '--full', '--json')
+            self.assertEqual(json.loads(out)['count'], 150)
+
+    def test_sliders_drop_kit_ids_unless_full(self):
+        home = LooksAndSaveOps._fake_sg_home(self)
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        code, out, _ = self.run_raw('looks', 'sliders', '--json')
+        d = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertTrue(all('options' not in s and s['steps'] >= 2 for s in d['sliders']))
+        d = json.loads(self.run_raw('looks', 'sliders', '--full', '--json')[1])
+        self.assertTrue(all(s['options'] for s in d['sliders']))
+
+    def test_unknown_look_stops_a_dry_run(self):
+        with mock.patch.object(looks, 'look_ids', return_value={'andrea', 'mandy', 'own'}):
+            code, out, _ = self.run_raw('looks', 'apply', '--preset', 'andra', '--dry-run', '--json')
+            d = json.loads(out)
+            self.assertEqual((code, d['code']), (2, 'unknown_look'))
+            self.assertIn('andrea', d['error'])
+            self.assertEqual(d['next'], 'gta6forge looks list --query andrea')
+            code, out, _ = self.run_raw('looks', 'apply', '--preset', 'Andrea', '--dry-run', '--json')
+            self.assertEqual(code, 0)
+            self.assertTrue(json.loads(out)['dryRun'])
+        # catalogue unreadable (no Save Garage): a note in the result, never a blocker
+        code, out, _ = self.run_raw('looks', 'apply', '--preset', 'whatever', '--dry-run', '--json')
+        self.assertEqual(code, 0)
+        self.assertTrue(any('not checked' in x for x in json.loads(out)['whatYouGet']['expect']))
+
+    def test_look_ids_read_the_version_cache(self):
+        home = LooksAndSaveOps._fake_sg_home(self)
+        (home / 'engine' / 'app.py').write_text("VERSION = '9.9.9'\n", 'utf-8')
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        core.write_json(core.workspace() / 'cache' / 'charlooks-9.9.9.json',
+                        {'looks': [{'id': 'Andrea', 'who': 'lucia'}, {'id': 'hitman', 'who': 'jason'}]})
+        self.assertEqual(looks.look_ids(), {'andrea', 'hitman'})
+        self.assertIsNone(looks.check_look('hitman'))
+        with self.assertRaises(core.Stop) as c:
+            looks.check_look('hitmen')
+        self.assertEqual(c.exception.code, 'unknown_look')
+
+    def test_plan_routes_look_and_body_asks_to_looks(self):
+        for req, want in (('make lucia thicc', 'looks'), ('make lucia look like andrea with thicc body', 'looks'),
+                          ('give lucia a curvy body shape', 'looks'), ("list vicki's closet", 'looks'),
+                          ('set fat to 0', 'world'), ('black bikini and heels', 'make'),
+                          ('slim fit black dress', 'make'), ('make a red mini skirt', 'make')):
+            code, out, _ = self.run_raw('plan', req, '--json')
+            self.assertEqual(json.loads(out)['command'], want, req)
+        d = json.loads(self.run_raw('plan', 'make lucia thicc', '--json')[1])
+        self.assertIn('looks apply', d['example'])
+
+    def test_doctor_warns_on_skill_drift_and_dead_config(self):
+        t = Path(self.tmp.name)
+        src = t / 'src' / 'gta6-save-forge'
+        src.mkdir(parents=True)
+        (src / 'SKILL.md').write_text('new', 'utf-8')
+        same, stale, absent = t / 'h1', t / 'h2', t / 'h3'
+        for h, text in ((same, 'new'), (stale, 'old')):
+            (h / 'gta6-save-forge').mkdir(parents=True)
+            (h / 'gta6-save-forge' / 'SKILL.md').write_text(text, 'utf-8')
+        absent.mkdir()
+        res = {str(d.parent): p for d, p in cli.skill_drift(src, [same, stale, absent, t / 'no-agent-home'])}
+        self.assertEqual(res, {str(same): '', str(stale): 'differs from source: SKILL.md', str(absent): 'not installed'})
+        code, out, _ = self.run_raw('doctor', '--json')
+        d = json.loads(out)
+        self.assertTrue(any(c['check'] == 'SAVEGARAGE_HOME' and not c['ok'] and not c['required'] for c in d['checks']))
+
+
 class Saves(unittest.TestCase):
     slots = [{'file': 'sdimg_SAVEDATASARC0003'}, {'file': 'sdimg_SAVEDATASARC0015'},
              {'file': 'sdimg_SAVEDATASARC0002'}, {'file': 'sdimg_SAVEDATASARC0001'}]
@@ -468,19 +667,39 @@ class Saves(unittest.TestCase):
 
 
 class Release(unittest.TestCase):
-    def test_release_zip_ships_the_findings(self):
-        """The portable zip must carry docs/, so the console findings travel with the download."""
+    @staticmethod
+    def builder():
         import importlib.util
-        import tempfile
-        import zipfile
         spec = importlib.util.spec_from_file_location('build_release', ROOT / 'scripts' / 'build_release.py')
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        return mod
+
+    def test_release_zip_ships_the_docs_but_not_the_art(self):
+        """The zip carries every documented file (findings, agent contract, skill), never the README art."""
+        import zipfile
+        mod = self.builder()
         with tempfile.TemporaryDirectory() as td:
             mod.DIST = Path(td)
             z = mod.portable_zip('test')
-            names = zipfile.ZipFile(z).namelist()
-        self.assertTrue(any(n.endswith('docs/FINDINGS.md') for n in names), names[:5])
+            with zipfile.ZipFile(z) as zf:
+                names = zf.namelist()
+        for want in ('docs/FINDINGS.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'skills/gta6-save-forge/SKILL.md',
+                     'src/gta6forge/cli.py', 'src/gta6forge/knowledge/known-limits.json', 'gta6forge.cmd'):
+            self.assertIn(f'GTA6-Save-Forge/{want}', names)
+        self.assertFalse([n for n in names if 'presentation' in n or n.endswith(('.jpg', '.png', '.gif'))])
+        self.assertFalse([n for n in names if '__pycache__' in n or '.egg-info' in n])
+
+    def test_clean_dist_drops_old_builds(self):
+        mod = self.builder()
+        with tempfile.TemporaryDirectory() as td:
+            mod.DIST = Path(td)
+            stale = ['gta6_save_forge-0.2.0-py3-none-any.whl', 'gta6_save_forge-0.2.0.tar.gz',
+                     'GTA6-Save-Forge-win64.zip', 'SHA256SUMS.txt']
+            for n in stale + ['keep.txt']:
+                (Path(td) / n).write_text('x')
+            mod.clean_dist()
+            self.assertEqual(sorted(p.name for p in Path(td).iterdir()), ['keep.txt'])
 
     def test_version_mirrors(self):
         ch = (ROOT / 'CHANGELOG.md').read_text('utf-8')
@@ -491,8 +710,11 @@ class Release(unittest.TestCase):
         self.assertEqual(comp['id'], 'gta6-save-forge')
 
     def test_no_private_details_tracked(self):
+        # on the owner's PC also the user name and the drive layout above the checkout (public text names only SenjuWoo)
         me = [] if os.environ.get('CI') else [r'\b' + re.escape(x) + r'\b' for x in
                                               {Path.home().name, os.environ.get('USERNAME', ''), os.environ.get('USER', '')} if len(x) > 2]
+        if not os.environ.get('CI'):
+            me += [re.escape(str(ROOT.parent)), re.escape(ROOT.parent.as_posix())]
         bad = re.compile('(' + '|'.join(me + [r'[A-Z]:[\\/]Users[\\/]', r'@gmail\.com', r'AppData[\\/]Local[\\/]Temp']) + ')', re.I)
         for p in ROOT.rglob('*'):
             if p.is_file() and p.suffix in ('.py', '.md', '.json', '.txt', '.ps1', '.bat', '.cmd', '.toml', '.yml') \

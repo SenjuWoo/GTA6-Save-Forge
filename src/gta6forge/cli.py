@@ -1,15 +1,58 @@
 """gta6forge: the command line. Run with no command at a terminal for the menu.
 
 Output: plain lines at a terminal, JSON when piped or with --json (agents). Exit codes: 0 done, 1 a check failed,
-2 stopped with a reason (the JSON carries error, code and fix), 130 cancelled.
+2 stopped with a reason or a usage error (the JSON carries error, code, fix and, for usage errors, next), 130 cancelled.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
 from . import __version__, core
 from .core import Stop
+
+# set by main() before parsing: an agent is reading (--json or stdout is not a terminal), and the guide command to
+# name in a usage error's "next"
+_JSON_ERRORS = False
+_USAGE_NEXT = 'gta6forge guide'
+LIST_LIMIT = 20          # default rows for listing commands; --full lifts it (keeps default JSON under 8 KB)
+
+
+class _Parser(argparse.ArgumentParser):
+    """argparse whose usage errors become one JSON envelope on stdout (exit 2, stderr empty) when an agent reads."""
+
+    def error(self, message):
+        if not _JSON_ERRORS:
+            super().error(message)
+        message = message.split(' (choose from', 1)[0]
+        core.emit({'ok': False, 'code': 'bad_args', 'error': message,
+                   'fix': f'See the commands and options with: {_USAGE_NEXT}', 'next': _USAGE_NEXT}, True)
+        sys.exit(2)
+
+
+def _subparsers(p):
+    return next((x for x in p._actions if isinstance(x, argparse._SubParsersAction)), None)
+
+
+def _command_path(ap, argv):
+    """['looks', 'apply'] for 'looks apply --who lucia ...': the command words argparse will route through."""
+    path, parser = [], ap
+    for tok in argv:
+        if tok.startswith('-'):
+            continue
+        sub = _subparsers(parser)
+        if not sub or tok not in sub.choices:
+            break
+        path.append(tok)
+        parser = sub.choices[tok]
+    return path
+
+
+def _add_limit(p):
+    p.add_argument('--limit', type=int, default=LIST_LIMIT, help=f'rows to return (default {LIST_LIMIT})')
+    p.add_argument('--full', action='store_true', help='every match, no row limit')
 
 
 def _add_target_flags(p):
@@ -29,7 +72,7 @@ def _add_read_flags(p):
 
 
 def build_parser():
-    ap = argparse.ArgumentParser(
+    ap = _Parser(
         prog='gta6forge',
         description='GTA 6 Save Forge: full AI-ready & human-friendly GTA VI save editing (outfits, playermodels, '
                     'body sliders, salon, money, weapons, garage, world, teleport, completion) via Save Garage.',
@@ -49,7 +92,9 @@ def build_parser():
     add('menu', 'the categorized interactive menu (default at a terminal)', 'menu', cat='power')
     p = add('doctor', 'check Save Garage, headless 3D browser, presets, knowledge, and workspace', 'doctor', cat='power')
     p.add_argument('--live', action='store_true', help="also start Save Garage's engine and check 3D models & catalogs")
-    add('guide', 'list every command grouped by category with options (generated)', 'guide', cat='power')
+    p = add('guide', 'list every command by category; "guide <command> [action]" shows its options', 'guide', cat='power')
+    p.add_argument('topic', nargs='*', help='a command (and action) to show in full, e.g. looks apply')
+    p.add_argument('--full', action='store_true', help='every command with every option (large)')
     p = add('capabilities', 'single-call categorized map of all 7 feature areas and live counts', 'capabilities', cat='power')
     p.add_argument('--live', action='store_true', help='query live item/garment/outfit counts from Save Garage engine')
     p = add('plan', 'route a plain-English request to the right command across all 7 categories', 'plan', cat='power')
@@ -103,14 +148,14 @@ def build_parser():
     p.add_argument('--owned', action='store_true', help='only pieces the character owns in your save')
     p.add_argument('--nsfw', action='store_true', help='filter to nudist/lingerie/bikini/thong/pasties/bondage/stripper pieces')
     p.add_argument('--costume', action='store_true', help='only costume / try-on pieces')
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p.add_argument('--refresh', action='store_true', help='read the catalogue and wardrobe again')
 
     p = add('outfits-builtin', 'list Save Garage 52 game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
     p.add_argument('text', nargs='?', default='')
     p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--group', choices=['game', 'modded', 'costume'])
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p.add_argument('--refresh', action='store_true')
 
     p = add('show', 'list a preset\'s outfits and pieces', 'show', cat='outfits')
@@ -144,11 +189,12 @@ def build_parser():
     p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--category', choices=['confirmed', 'nudist', 'club_beach', 'story', 'own', 'ambient'])
     p.add_argument('--query', default='')
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p.add_argument('--refresh', action='store_true')
 
     p = lsub.add_parser('sliders', help='list all 35 body sliders (chest, butt/hips, thigh, muscle, weight)')
     p.add_argument('--cat', choices=['chest', 'butt_hips', 'thighs', 'muscle', 'weight', 'other'])
+    p.add_argument('--full', action='store_true', help='include every slider step and its kit id')
 
     p = lsub.add_parser('apply', help='swap playermodel look (charLooks) and/or apply body sliders (auto-backups original)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
@@ -189,7 +235,7 @@ def build_parser():
     p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')
     p.add_argument('--kind', choices=['tattoo', 'hair', 'colour', 'piercing', 'clothing'])
     p.add_argument('--query', default='')
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p.add_argument('--refresh', action='store_true')
 
     p = lsub.add_parser('glitch', help='apply mmChar raw look-kit add/drop or direct PlayerPed model swap')
@@ -271,7 +317,7 @@ def build_parser():
     p.add_argument('query', nargs='?', default='')
     p.add_argument('--kind', help='clothing, weapon, attachment, camo, finish, hair, makeup, tattoo, piercing, nail_polish...')
     p.add_argument('--who', choices=['lucia', 'jason'])
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p.add_argument('--refresh', action='store_true')
     p = isub.add_parser('code', help='look up a Save Garage item code')
     p.add_argument('code')
@@ -349,7 +395,7 @@ def build_parser():
     p = tsub.add_parser('list', help='list named teleport spots')
     p.add_argument('--area')
     p.add_argument('--query', default='')
-    p.add_argument('--limit', type=int, default=40)
+    _add_limit(p)
     p = tsub.add_parser('ground', help='query Save Garage ground Z height at X,Y')
     p.add_argument('--x', type=float, required=True)
     p.add_argument('--y', type=float, required=True)
@@ -408,6 +454,41 @@ def build_parser():
 
 
 # ------------------------------------------------------------------ doctor, guide, plan
+SKILL_NAME = 'gta6-save-forge'
+
+
+def _tree_hashes(d):
+    """{relative/posix/path: sha256} for every file under d (content, never a version stamp)."""
+    d = Path(d)
+    return {p.relative_to(d).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(d.rglob('*')) if p.is_file() and '__pycache__' not in p.parts}
+
+
+def skill_drift(src=None, homes=None):
+    """Installed copies of the agent skill vs the source, by content hash.
+
+    Returns [(target_dir, problem)] for every agent home that exists (~/.claude/skills, ~/.agents/skills, the
+    same ones Install.ps1 writes); problem is '' when the copy matches the source exactly.
+    """
+    src = Path(src) if src else core.ROOT / 'skills' / SKILL_NAME
+    if homes is None:
+        homes = [Path.home() / '.claude' / 'skills', Path.home() / '.agents' / 'skills']
+    want = _tree_hashes(src) if src.is_dir() else {}
+    out = []
+    for h in homes:
+        h = Path(h)
+        if not h.is_dir() or not want:
+            continue
+        dst = h / SKILL_NAME
+        if not dst.is_dir():
+            out.append((dst, 'not installed'))
+            continue
+        have = _tree_hashes(dst)
+        diff = sorted(k for k in set(want) | set(have) if want.get(k) != have.get(k))
+        out.append((dst, ('differs from source: ' + ', '.join(diff)) if diff else ''))
+    return out
+
+
 def run_doctor(a):
     from . import presets, sg, catalog
     from .preview import find_browser
@@ -461,6 +542,14 @@ def run_doctor(a):
     ward = (core.workspace() / 'cache' / 'wardrobe.json').is_file()
     chk('workspace', 'wardrobe read', ward, 'cached' if ward else 'not yet: install, capture or make reads it',
         'Run "gta6forge catalog --refresh" or any install once.', required=False)
+    for var in ('SAVEGARAGE_HOME', 'GTA6FORGE_BROWSER'):
+        val = os.environ.get(var)
+        if val:
+            chk('config', var, os.path.exists(val), val, f'{var} points at a path that no longer exists: fix or unset it.',
+                required=False)
+    for dst, problem in skill_drift():
+        chk('agent', f'skill {dst.parent.parent.name}', not problem, problem or 'matches source',
+            'Run Install.ps1 -SkipTests -NoPath from the forge folder to refresh the installed skill.', required=False)
     if a.live and h:
         try:
             with sg.Engine(h) as e:
@@ -486,41 +575,92 @@ def run_doctor(a):
             'lines': lines, 'exit': 0 if not failures else 1}
 
 
+def _options(p):
+    return [{'flags': x.option_strings or [x.dest], 'help': x.help} for x in p._actions
+            if x.help != argparse.SUPPRESS and not isinstance(x, (argparse._HelpAction, argparse._SubParsersAction))]
+
+
+def _command_detail(name, p, only_action=None, action_options=True):
+    """One command with its options, and its actions when it has any (with their options unless told not to)."""
+    entry = {'command': name, 'category': p.get_default('_cat') or 'power', 'help': p.description,
+             'options': _options(p)}
+    sub = _subparsers(p)
+    if sub:
+        helps = {ca.dest: ca.help for ca in sub._choices_actions}
+        entry['actions'] = [dict({'action': n, 'help': helps.get(n, '')}, **({'options': _options(sp)} if action_options else {}))
+                            for n, sp in sub.choices.items() if only_action in (None, n)]
+    return entry
+
+
 def run_guide(a):
+    """Default: every command with one line of help (small enough for an agent to read whole).
+
+    'guide <command> [action]' gives that command's options; --full gives every option of every command.
+    """
     from . import saveops
     ap = build_parser()
-    sub = next(x for x in ap._actions if isinstance(x, argparse._SubParsersAction))
+    sub = _subparsers(ap)
+    topic = list(getattr(a, 'topic', None) or [])
+    if topic:
+        name = topic[0]
+        p = sub.choices.get(name)
+        if p is None:
+            raise Stop(f'No command "{name}".', fix='List the commands with: gta6forge guide', code='bad_args',
+                       next_cmd='gta6forge guide')
+        action = topic[1] if len(topic) > 1 else None
+        psub = _subparsers(p)
+        if action and (not psub or action not in psub.choices):
+            raise Stop(f'"{name}" has no action "{action}".', fix=f'See its actions with: gta6forge guide {name}',
+                       code='bad_args', next_cmd=f'gta6forge guide {name}')
+        # a command with actions lists them first; 'guide <command> <action>' then gives that action's options
+        d = _command_detail(name, p, action, action_options=bool(action) or bool(getattr(a, 'full', False)))
+        lines = [f'gta6forge {name}: {d["help"]}']
+        lines += [f'  {", ".join(o["flags"]):<28} {o["help"] or ""}' for o in d['options']]
+        for act in d.get('actions') or []:
+            lines.append(f'  {name} {act["action"]}: {act["help"]}')
+            lines += [f'    {", ".join(o["flags"]):<28} {o["help"] or ""}' for o in act.get('options') or []]
+        if psub and not action:
+            d['next'] = f'gta6forge guide {name} <action>'
+            lines.append(f'\nOptions of one action: {d["next"]}')
+        return dict(d, ok=True, lines=lines)
+    full = bool(getattr(a, 'full', False))
     cmds = []
     by_cat = {c['id']: [] for c in saveops.CATEGORIES}
     for name, p in sub.choices.items():
-        opts = [{'flags': x.option_strings or [x.dest], 'help': x.help} for x in p._actions
-                if x.help != argparse.SUPPRESS and not isinstance(x, argparse._HelpAction)]
         cat = p.get_default('_cat') or 'power'
-        entry = {'command': name, 'category': cat, 'help': p.description, 'options': opts}
+        entry = _command_detail(name, p) if full else {'command': name, 'category': cat, 'help': p.description}
         cmds.append(entry)
-        by_cat.setdefault(cat, []).append(entry)
+        by_cat.setdefault(cat, []).append(name)
     lines = [f'GTA 6 Save Forge {__version__}: commands by category']
+    helps = {c['command']: c['help'] for c in cmds}
     cats_out = []
     for c in saveops.CATEGORIES:
-        items = by_cat.get(c['id']) or []
-        cats_out.append({'id': c['id'], 'title': c['title'], 'summary': c['summary'], 'commands': items})
+        names = by_cat.get(c['id']) or []
+        cats_out.append({'id': c['id'], 'title': c['title'], 'commands': names})
         lines.append(f'\n[{c["title"]}]')
-        lines += [f'  {x["command"]:<16} {x["help"]}' for x in items]
-    lines += ['', 'Details: gta6forge <command> --help | Full AI map: gta6forge capabilities']
-    return {'ok': True, 'version': __version__, 'categories': cats_out, 'commands': cmds, 'lines': lines}
+        lines += [f'  {n:<16} {helps[n]}' for n in names]
+    nxt = 'gta6forge guide <command> [action]'
+    lines += ['', f'Options: {nxt} | Everything: gta6forge guide --full | Feature map: gta6forge capabilities']
+    # the JSON form already carries every line as 'commands': keep the default listing small for agents
+    return {'ok': True, 'version': __version__, 'categories': cats_out, 'commands': cmds, 'next': nxt, 'lines': lines,
+            '_lines_human_only': True}
 
 
 ROUTES = [
     ('restore', ('undo', 'restore', 'revert', 'roll back', 'rollback', 'put back'), 'gta6forge restore'),
-    ('looks', ('playermodel', 'player model', 'ped swap', 'mandy', 'vicki', 'valentina', 'sexyy', 'niko', 'npc swap', 'body slider', 'chest', 'butt', 'waist', 'thigh', 'npc dress'),
-     'gta6forge looks list --who lucia --category confirmed'),
+    # looks before salon/world: "make lucia thicc" or "look like andrea" is a look/body edit, never an outfit
+    ('looks', ('playermodel', 'player model', 'ped swap', 'mandy', 'vicki', 'valentina', 'sexyy', 'niko', 'andrea',
+               'nicole', 'npc swap', 'body slider', 'sliders', 'body shape', 'thicc', 'thick', 'curvy', 'slim body',
+               'slimmer', 'look like', 'looks like', 'closet', 'chest', 'butt', 'waist', 'thigh', 'npc dress'),
+     'gta6forge looks apply --who lucia --preset andrea --body thicc --fat 2 --dry-run'),
     ('salon', ('hair', 'hairstyle', 'barber', 'beard', 'tattoo', 'tattoos', 'nail', 'manicure', 'pedicure', 'brows', 'lashes'),
      'gta6forge salon inspect'),
     ('money', ('money', 'cash', 'bank', 'buckme', 'dollar', 'million', 'rich'), 'gta6forge money inspect'),
     ('teleport', ('teleport', 'spawn', 'location', 'vice city', 'port gellhorn', 'leonida', 'coordinates'), 'gta6forge teleport list'),
     ('garage', ('car', 'vehicle', 'garage', 'plate', 'siren', 'police car', 'part swap', 'turbo', 'nitrous'), 'gta6forge garage inspect'),
     ('weapons', ('gun', 'weapon', 'ammo', 'grenade', 'consumable', 'attachment', 'scope', 'suppressor'), 'gta6forge weapons inspect'),
-    ('world', ('health', 'armour', 'armor', 'strength', 'muscle', 'stamina', 'cardio', 'weight', 'fog', 'map', 'radio', 'time of day', 'skills'),
+    # 'fat' is the game's own weight level (world set --weight); looks --fat only tells a body shape that level
+    ('world', ('health', 'armour', 'armor', 'strength', 'muscle', 'stamina', 'cardio', 'weight', 'fat', 'fog', 'map', 'radio', 'time of day', 'skills'),
      'gta6forge world inspect'),
     ('completion', ('100%', 'completion', 'trophy', 'trophies', 'cheat', 'cheats', 'award', 'collectible', 'stunt'), 'gta6forge completion inspect'),
     ('capabilities', ('capabilities', 'what can', 'everything', 'all features'), 'gta6forge capabilities'),
@@ -668,12 +808,17 @@ def main(argv=None):
             force_json = True
         else:
             argv.append(tok)
+    global _JSON_ERRORS, _USAGE_NEXT
     ap = build_parser()
+    _JSON_ERRORS = force_json or '--json' in argv or not sys.stdout.isatty()
+    _USAGE_NEXT = ' '.join(['gta6forge guide'] + _command_path(ap, argv))
     a = ap.parse_args(argv)
     as_json = force_json or getattr(a, 'json', False) or not sys.stdout.isatty()
     core.HUMAN = not as_json
     if not a.cmd:
         a = ap.parse_args(['menu'] + argv)
+    if getattr(a, 'full', False) and getattr(a, 'limit', None) is not None:
+        a.limit = 10 ** 9
     fn = a.fn
     try:
         if fn == 'menu':
@@ -691,10 +836,15 @@ def main(argv=None):
             from . import commands
             r = getattr(commands, 'cmd_' + fn)(a)
         code = r.pop('exit', 0)
+        if r.pop('_lines_human_only', False) and as_json:
+            r.pop('lines', None)
         core.emit(r, as_json)
         return code
     except Stop as s:
-        core.emit({'ok': False, 'error': str(s), 'code': s.code, 'fix': s.fix}, as_json)
+        err = {'ok': False, 'error': str(s), 'code': s.code, 'fix': s.fix}
+        if s.next_cmd:
+            err['next'] = s.next_cmd
+        core.emit(err, as_json)
         return 2
     except KeyboardInterrupt:
         core.emit({'ok': False, 'error': 'cancelled', 'code': 'cancelled'}, as_json)
