@@ -18,5 +18,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python tests/run_tests.py
+      - name: Install.ps1 dry-run under Windows PowerShell 5.1 (the documented shell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PSModulePath = $null
+          $out = powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Install.ps1 -DryRun 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          $out
+          if ($code -ne 0 -or $out -notmatch '\(base interpreter\)') { throw "Install.ps1 -DryRun under powershell.exe 5.1 failed (exit $code)" }
       - run: python -m pip install --quiet build && python -m build --wheel
       - run: python -c "import zipfile,glob; n=zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist(); assert any(x.endswith('presets/lucia-curated.json') for x in n) and any(x.endswith('knowledge/known-limits.json') for x in n), n"

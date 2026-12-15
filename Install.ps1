@@ -18,21 +18,35 @@ $skillTargets = @(
 ) | Where-Object { Test-Path $_ }
 
 Write-Host '== GTA 6 Save Forge install =='
+$py = Get-Command python -ErrorAction SilentlyContinue
+$sgPy = Join-Path $env:LOCALAPPDATA 'Programs\Save Garage\app\python\python.exe'
+$basePy = $null
+if ($py) {
+  # build the venv from the base interpreter, never from another tool's venv that happens to be first on PATH.
+  # Outer double, inner single quotes: Windows PowerShell 5.1 strips inner double quotes from native arguments.
+  $probeOut = & $py.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable))"
+  if ($LASTEXITCODE -eq 0 -and $probeOut) { $basePy = "$probeOut".Trim() }
+  if ($basePy -and -not (Test-Path -LiteralPath $basePy)) { $basePy = $null }
+}
 if ($DryRun) {
   Write-Host 'Dry run: nothing will be changed.'
+  if ($basePy) { Write-Host "  python:   $basePy (base interpreter)" }
+  elseif ($py) { Write-Host "  python:   $($py.Source) (base-interpreter probe failed)" }
+  elseif (Test-Path $sgPy) { Write-Host "  python:   Save Garage's own Python" }
+  else { Write-Host '  python:   none found (need Python 3.10+ on PATH, or Save Garage)' }
   Write-Host "  venv:     $root\.venv"
   if (-not $NoPath) { Write-Host "  launcher: $launcher (added to the user PATH)" }
   if (-not $NoAgentIntegration) { foreach ($t in $skillTargets) { Write-Host "  agent skill: $t\gta6-save-forge" } }
   return
 }
 
-$py = Get-Command python -ErrorAction SilentlyContinue
-$sgPy = Join-Path $env:LOCALAPPDATA 'Programs\Save Garage\app\python\python.exe'
 if ($py) {
-  # build the venv from the base interpreter, never from another tool's venv that happens to be first on PATH
-  $basePy = (& $py.Source -c 'import sys; print(getattr(sys, "_base_executable", sys.executable))').Trim()
-  if (-not $basePy -or -not (Test-Path -LiteralPath $basePy)) { $basePy = $py.Source }
+  if (-not $basePy) {
+    Write-Host "Base-interpreter probe failed: building the venv from $($py.Source)."
+    $basePy = $py.Source
+  }
   & $basePy -m venv (Join-Path $root '.venv')
+  if ($LASTEXITCODE -ne 0) { throw "venv creation failed ($basePy -m venv)" }
   $venvPy = Join-Path $root '.venv\Scripts\python.exe'
   & $venvPy -m pip install --quiet --disable-pip-version-check -e $root
   if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }

@@ -666,6 +666,37 @@ class Saves(unittest.TestCase):
         self.assertEqual(sg.save_label('SARC9999', self.saves), 'SARC9999')
 
 
+class Installer(unittest.TestCase):
+    """Install.ps1 must run under Windows PowerShell 5.1, the shell its documented command starts (v0.9.0 did not)."""
+
+    def test_python_c_arguments_survive_powershell_51(self):
+        # 5.1 strips inner double quotes from a native argument: -c 'f("x")' reaches Python as f(x) -> NameError.
+        # Every python -c in a .ps1 is written outer double, inner single.
+        for ps1 in sorted(ROOT.glob('*.ps1')):
+            for n, line in enumerate(ps1.read_text('utf-8').splitlines(), 1):
+                m = re.search(r'\s-c\s+(.)', line)
+                if not m or line.lstrip().startswith('#'):
+                    continue
+                self.assertEqual(m.group(1), '"', f'{ps1.name}:{n} -c argument must open with a double quote')
+                body = re.match(r'"((?:[^"`]|`.)*)"', line[m.start(1):])
+                self.assertTrue(body, f'{ps1.name}:{n} unterminated -c argument')
+                self.assertNotIn('`"', body.group(1), f'{ps1.name}:{n} inner double quote')
+                self.assertNotIn('$', body.group(1), f'{ps1.name}:{n} PowerShell would expand $ inside the -c text')
+
+    @unittest.skipUnless(os.name == 'nt' and __import__('shutil').which('powershell.exe')
+                         and __import__('shutil').which('python'), 'needs Windows PowerShell 5.1 and python on PATH')
+    def test_dry_run_under_windows_powershell_51(self):
+        """The documented shell, with PSModulePath cleared as a pwsh parent would leak it; -DryRun changes nothing."""
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if k.upper() != 'PSMODULEPATH'}
+        r = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
+                            str(ROOT / 'Install.ps1'), '-DryRun'], capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('Dry run: nothing will be changed.', r.stdout)
+        self.assertIn('(base interpreter)', r.stdout, r.stdout + r.stderr)      # the _base_executable probe ran
+        self.assertNotIn('NameError', r.stdout + r.stderr)
+
+
 class Release(unittest.TestCase):
     @staticmethod
     def builder():
