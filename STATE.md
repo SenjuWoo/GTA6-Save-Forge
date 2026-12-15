@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.9.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.9.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
@@ -9,12 +9,15 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 - Published: v0.9.0 on `18bd959` (2026-12-15). `ci` (6 legs) and `CodeQL` green on that SHA; the first CodeQL
   analysis landed with 0 results; Dependabot, code-scanning and secret-scanning alerts empty; no open PRs.
   The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match SHA256SUMS.
-- On this PC: `Install.ps1 -SkipTests -NoPath` run under PowerShell 7 exit 0, `gta6forge doctor --json` exit 0
-  (Save Garage 1.63.0, both installed skill copies match the source).
+  Its installer fails under Windows PowerShell 5.1 (fixed in 0.9.1); v0.9.0 stays published as it is.
+- 0.9.1 on local `main`, not pushed or tagged yet: the gate is green on the final tree (see its output), and the
+  documented `powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -SkipTests -NoPath` (Windows PowerShell
+  5.1, `PSModulePath` cleared) exits 0, after which `gta6forge doctor --json` shows both skill copies matching the source.
 
 ## NEXT ACTION
 
-Fix PLAN P0 (Install.ps1 under Windows PowerShell 5.1) and release it as 0.9.1 by the `AGENTS.md` Release steps.
+Release 0.9.1 by the `AGENTS.md` Release steps: push `main`, wait for `ci` (its Windows legs now run
+`Install.ps1 -DryRun` under `powershell.exe` 5.1) and `CodeQL` green on that SHA, then tag `v0.9.1`.
 
 ## Now (2026-12-13)
 
@@ -29,9 +32,8 @@ Fix PLAN P0 (Install.ps1 under Windows PowerShell 5.1) and release it as 0.9.1 b
 
 - Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass), generated nudist look face/hair (test 3, pass-partly: outfit excluded so not nude; saved outfits revert the head, single pieces do not).
 - Still unconfirmed on console: body sliders beyond the tuned presets, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
-- Help text and docs quote the Save Garage 1.60 counts (1,306 looks); Save Garage 1.63.0 lists 1,422. See PLAN.
-- The documented install command (`powershell ... Install.ps1`, Windows PowerShell 5.1) fails in v0.9.0 before
-  changing anything; PowerShell 7 (`pwsh`) runs the same script fine. See PLAN P0.
+- The published v0.9.0 installer fails under Windows PowerShell 5.1 (`NameError` before changing anything); use
+  0.9.1 once it is released, or run v0.9.0's `Install.ps1` with `pwsh`.
 - `doctor --live`, previews and cloud writes need Save Garage, a browser and the Xbox account; the test suite covers none of them.
 
 ## Dead ends

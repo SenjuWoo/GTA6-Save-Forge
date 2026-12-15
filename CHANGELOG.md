@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- **The documented installer runs under Windows PowerShell 5.1 again.** In 0.9.0, `powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1` stopped with a Python `NameError` before changing anything: its base-interpreter probe passed `"_base_executable"` inside a single-quoted `python -c` argument, and Windows PowerShell 5.1 strips inner double quotes from native arguments. The probe is now written outer double, inner single, a failed probe falls back to the `python` on PATH with a message instead of stopping, and a failed `venv` step stops with its own error. `Install.ps1 -DryRun` now runs the probe too and prints the interpreter it would build from.
+- **The installer is checked under 5.1:** a test runs `Install.ps1 -DryRun` under `powershell.exe` (with `PSModulePath` cleared) on Windows, another fails on any `python -c` in a `.ps1` written the other way round, and the Windows CI legs run the same dry run.
+- **No fixed catalogue counts:** help text, `capabilities`, the README, the skill and the package description no longer quote Save Garage 1.60 catalogue sizes (1,306 looks and the like; 1.63.0 lists more). The sizes come from the installed Save Garage: `gta6forge capabilities` reports the live counts (`--live` adds garments and items). A test fails on any exact count in those texts.
+
 ## 0.9.0
 
 - **`plan` sends look and body asks to `looks`:** "make lucia thicc", "look like andrea", "curvy body shape" and "closet" now route to `looks apply` (example: `looks apply --who lucia --preset andrea --body thicc --fat 2 --dry-run`) instead of the outfit maker. "Fat" routes to `world` (the game's own weight level). Garment asks such as "black bikini" or "slim fit black dress" still go to `make`.
