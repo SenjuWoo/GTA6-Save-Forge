@@ -6,15 +6,15 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
-- 0.9.0 tree (committed locally, not yet pushed): `python tests/run_tests.py` green (see its output);
-  `gta6forge doctor --json` exit 0 against Save Garage 1.63.0 with both installed skill copies matching the source;
-  `python scripts/build_release.py` builds the zip, wheel and sdist, and SHA256SUMS lists only 0.9.0 files.
-- Published: v0.8.0 (CI and release workflow green).
+- Published: v0.9.0 on `18bd959` (2026-12-15). `ci` (6 legs) and `CodeQL` green on that SHA; the first CodeQL
+  analysis landed with 0 results; Dependabot, code-scanning and secret-scanning alerts empty; no open PRs.
+  The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match SHA256SUMS.
+- On this PC: `Install.ps1 -SkipTests -NoPath` run under PowerShell 7 exit 0, `gta6forge doctor --json` exit 0
+  (Save Garage 1.63.0, both installed skill copies match the source).
 
 ## NEXT ACTION
 
-Release 0.9.0 by the `AGENTS.md` Release steps. After the push, confirm the first CodeQL analysis landed
-(code-scanning alerts no longer 404) and that Dependabot opened no failing PR.
+Fix PLAN P0 (Install.ps1 under Windows PowerShell 5.1) and release it as 0.9.1 by the `AGENTS.md` Release steps.
 
 ## Now (2026-12-13)
 
@@ -30,6 +30,8 @@ Release 0.9.0 by the `AGENTS.md` Release steps. After the push, confirm the firs
 - Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass), generated nudist look face/hair (test 3, pass-partly: outfit excluded so not nude; saved outfits revert the head, single pieces do not).
 - Still unconfirmed on console: body sliders beyond the tuned presets, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
 - Help text and docs quote the Save Garage 1.60 counts (1,306 looks); Save Garage 1.63.0 lists 1,422. See PLAN.
+- The documented install command (`powershell ... Install.ps1`, Windows PowerShell 5.1) fails in v0.9.0 before
+  changing anything; PowerShell 7 (`pwsh`) runs the same script fine. See PLAN P0.
 - `doctor --live`, previews and cloud writes need Save Garage, a browser and the Xbox account; the test suite covers none of them.
 
 ## Dead ends
