@@ -6,18 +6,15 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
-- Published: v0.9.0 on `18bd959` (2026-12-15). `ci` (6 legs) and `CodeQL` green on that SHA; the first CodeQL
-  analysis landed with 0 results; Dependabot, code-scanning and secret-scanning alerts empty; no open PRs.
-  The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match SHA256SUMS.
-  Its installer fails under Windows PowerShell 5.1 (fixed in 0.9.1); v0.9.0 stays published as it is.
-- 0.9.1 on local `main`, not pushed or tagged yet: the gate is green on the final tree (see its output), and the
-  documented `powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1 -SkipTests -NoPath` (Windows PowerShell
-  5.1, `PSModulePath` cleared) exits 0, after which `gta6forge doctor --json` shows both skill copies matching the source.
+- Published: v0.9.1 on `85f0239` (2026-12-15). `ci` (6 legs; the Windows legs run `Install.ps1 -DryRun` under
+  `powershell.exe` 5.1) and `CodeQL` green on that SHA (CodeQL 0 results); Dependabot, code-scanning and
+  secret-scanning alerts empty. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded
+  assets match SHA256SUMS. On this PC the documented installer (Windows PowerShell 5.1, `PSModulePath` cleared)
+  exits 0 and `gta6forge doctor` is all OK with both skill copies matching the source. v0.9.0 stays published as it is.
 
 ## NEXT ACTION
 
-Release 0.9.1 by the `AGENTS.md` Release steps: push `main`, wait for `ci` (its Windows legs now run
-`Install.ps1 -DryRun` under `powershell.exe` 5.1) and `CodeQL` green on that SHA, then tag `v0.9.1`.
+None pending for the release. Open ideas are `PLAN.md` rows.
 
 ## Now (2026-12-13)
 
@@ -33,7 +30,7 @@ Release 0.9.1 by the `AGENTS.md` Release steps: push `main`, wait for `ci` (its 
 - Console-verified so far: `make` outfit + `install` (test 1, pass), charLooks face/hair/body with wardrobe use (test 2, pass), generated nudist look face/hair (test 3, pass-partly: outfit excluded so not nude; saved outfits revert the head, single pieces do not).
 - Still unconfirmed on console: body sliders beyond the tuned presets, and `mmChar` `PlayerPed` swaps (surfaced via `whatYouGet.evidence`).
 - The published v0.9.0 installer fails under Windows PowerShell 5.1 (`NameError` before changing anything); use
-  0.9.1 once it is released, or run v0.9.0's `Install.ps1` with `pwsh`.
+  v0.9.1, or run v0.9.0's `Install.ps1` with `pwsh`.
 - `doctor --live`, previews and cloud writes need Save Garage, a browser and the Xbox account; the test suite covers none of them.
 
 ## Dead ends
