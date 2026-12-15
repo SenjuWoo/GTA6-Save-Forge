@@ -1,11 +1,11 @@
 ---
 name: gta6-save-forge
-description: Use for GTA VI (GTA 6) save editing through Save Garage - Lucia & Jason outfits, nudist/NSFW garments, 1,306 NPC playermodel swaps (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist NPCs), 35 body sliders, salon (barber, story hair, tattoos, nails), money, 7,045 items & weapons, garage/vehicles, world/physique/teleport, completion/trophies, 3D previews, Xbox cloud & local PS5 saves. CLI gta6forge, JSON output.
+description: Use for GTA VI (GTA 6) save editing through Save Garage - Lucia & Jason outfits, nudist/NSFW garments, NPC playermodel swaps (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist NPCs), body sliders, salon (barber, story hair, tattoos, nails), money, items & weapons, garage/vehicles, world/physique/teleport, completion/trophies, 3D previews, Xbox cloud & local PS5 saves. CLI gta6forge, JSON output.
 ---
 
 # GTA 6 Save Forge
 
-Start with the CLI, not this page: `gta6forge guide` (every command, one line each; `gta6forge guide looks apply` for one command's options), `gta6forge capabilities` (7 categories + counts), `gta6forge plan "<request>"` (which command), `gta6forge doctor` (setup). The output, exit-code and non-interactive contract lives in the forge's `AGENTS.md`. Below: the recipes and console findings the CLI cannot tell you.
+Start with the CLI, not this page: `gta6forge guide` (every command, one line each; `gta6forge guide looks apply` for one command's options), `gta6forge capabilities` (7 categories + the live catalogue counts), `gta6forge plan "<request>"` (which command), `gta6forge doctor` (setup). The output, exit-code and non-interactive contract lives in the forge's `AGENTS.md`. Below: the recipes and console findings the CLI cannot tell you. Catalogue sizes depend on the installed Save Garage, so this page quotes none; `capabilities` reports them.
 
 ## Target & Safety Rules
 
@@ -19,9 +19,9 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 
 ## Category 1: Outfits & Wardrobe (`--who lucia|jason`)
 
-- Search garments (5,440 total: Lucia 2,755, Jason 2,688):
+- Search garments:
   `gta6forge catalog [words] --who lucia|jason|all [--cat tops|bottoms|shoes|underwear|jewellery|piercings|hats|glasses|costume] [--colour ...] [--owned] [--nsfw] [--costume]`
-- Search 52 game outfits + 44 modded/tryhard/costume looks:
+- Search the game outfits + modded/tryhard/costume looks:
   `gta6forge outfits-builtin [words] [--who lucia|jason] [--group game|modded|costume]`
 - Build & preview outfit:
   `gta6forge make "<words>" --who lucia|jason [--ids id1,id2,...] [--under base|keep] [--variants N] [--name "..."] [--save]`
@@ -33,12 +33,12 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
   - `install` fills the first empty outfit slot in the save's order and can land in a slot the user cares about: read/capture the slots first when their outfits matter.
   - To put an exact slot back: `patch --data '{"outfitEditor":{"lucia":{"acknowledgeUnverified":true,"slots":{"<slot>":{"kits":[[g,state],...],"label":"<hex>","flag":0,"allowUnwritten":true}}}}}'` — costume/base-layer pieces need `allowUnwritten`, or the write fails with `save_unknown_state`.
 
-## Category 2: Playermodels, NPC Swaps & 35 Body Sliders (`looks`)
+## Category 2: Playermodels, NPC Swaps & Body Sliders (`looks`)
 
-- Browse 1,306 NPC looks: `gta6forge looks list [--who lucia|jason] [--category confirmed|nudist|club_beach|story|own|ambient] [--query "..."]`
+- Browse the NPC looks: `gta6forge looks list [--who lucia|jason] [--category confirmed|nudist|club_beach|story|own|ambient] [--query "..."]`
   - `confirmed` (console-tested): `mandy`, `vicki`, `tal_sr` (Sexyy Red), `valentina`, `nicole`, `andrea` (Lucia); `hitman` (Niko Bellic), `drequan` (Jason).
-  - `nudist` includes 8 female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
-- List all 35 body sliders: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
+  - `nudist` includes female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
+- List every body slider: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
 - Swap playermodel and/or apply body sliders (auto-saves restore backup to `workspace/look-backups/`):
   `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--clean] [--body thicc|thicc-belly|slim|max] [--body-scale 0.1..1.0] [--fat 0..3] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
   - Console tip: load playermodel-swapped saves manually from **Load Game** in GTA VI (not Continue).
@@ -66,7 +66,7 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 
 - `gta6forge money inspect` / `gta6forge money set --who lucia|jason --kind cash|bank|savings|stash|pending --value <int|max> [--stacks] [--repair]`
 - `gta6forge weapons inspect` / `gta6forge weapons add --who lucia|jason [--guns all|ids] [--fix-variants] [--max-ammo] [--missing-ammo all] [--consumables all]` / `weapons gear --data '{...}'`
-- `gta6forge items search [words] [--kind ...] [--who ...]` (7,045 items) / `items code <code>` / `items add` / `items remove-clothing` / `items remove-cosmetics` / `items equip` / `items repair`
+- `gta6forge items search [words] [--kind ...] [--who ...]` / `items code <code>` / `items add` / `items remove-clothing` / `items remove-cosmetics` / `items equip` / `items repair`
 
 ## Category 5: Garage & Vehicles (`garage`)
 

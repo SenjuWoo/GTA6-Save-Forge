@@ -4,7 +4,7 @@
 
 # GTA 6 Save Forge
 
-**Full AI-ready & human-friendly GTA VI save forge via Save Garage — Lucia & Jason outfits, 1,306 NPC playermodel swaps, 35 body sliders, salon, money, weapons, garage, world, teleport, completion, and 3D previews.**
+**Full AI-ready & human-friendly GTA VI save forge via Save Garage — Lucia & Jason outfits, NPC playermodel swaps, body sliders, salon, money, weapons, garage, world, teleport, completion, and 3D previews.**
 
 [![CI](https://github.com/SenjuWoo/GTA6-Save-Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/GTA6-Save-Forge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/GTA6-Save-Forge?color=ff4f9a)](https://github.com/SenjuWoo/GTA6-Save-Forge/releases/latest)
@@ -14,7 +14,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Start](#start-in-3-steps) · [7 Categories](#what-it-offers-7-categories) · [Playermodels & Sliders](#playermodels-npc-swaps--35-body-sliders) · [Outfits](#make-an-outfit-from-words) · [For AI agents](#for-ai-agents) · [Commands](#commands)
+[Start](#start-in-3-steps) · [7 Categories](#what-it-offers-7-categories) · [Playermodels & Sliders](#playermodels-npc-swaps--body-sliders) · [Outfits](#make-an-outfit-from-words) · [For AI agents](#for-ai-agents) · [Commands](#commands)
 
 </div>
 
@@ -28,17 +28,18 @@ any write, and lets both people and AI agents drive every feature in one command
 
 ## What it offers (7 categories)
 
-Run `gta6forge capabilities` at any time to see the live categorized map:
+Run `gta6forge capabilities` at any time to see the live categorized map. The catalogue sizes come from the Save Garage
+you have installed, so they are not quoted here: `capabilities` reports the live counts (`--live` adds garments and items).
 
 | # | Category | What you get | What to expect |
 |---|---|---|---|
-| 1 | **Outfits & Wardrobe** | Lucia & Jason garments (5,440), 52 built-in game outfits + 44 modded/tryhard/costume looks, nudist/NSFW base layers, describe-to-outfit `make --variants N`, 3D previews, cloud/local install, `SG1-L`/`SG1-J` codes | Lucia curated & cloud install tested in game; Jason & try-on costumes clearly flagged before write |
-| 2 | **Playermodels & Body Sliders** | 1,306 NPC swaps (`charLooks`), 35 body sliders (`chest-volume`, `butt-shape`, `muscle-*`, `weight-*`), `npcDress`, raw `mmChar` glitches & `PlayerPed` swaps | Console-confirmed NPCs (`mandy`, `vicki`, `tal_sr`, `valentina`, `hitman`, `nicole`, `andrea`, `drequan`) vs experimental flagged upfront; auto-backups before every swap; load via **Load Game** on console |
+| 1 | **Outfits & Wardrobe** | Lucia & Jason garments, built-in game outfits + modded/tryhard/costume looks, nudist/NSFW base layers, describe-to-outfit `make --variants N`, 3D previews, cloud/local install, `SG1-L`/`SG1-J` codes | Lucia curated & cloud install tested in game; Jason & try-on costumes clearly flagged before write |
+| 2 | **Playermodels & Body Sliders** | NPC swaps (`charLooks`), body sliders (`chest-volume`, `butt-shape`, `muscle-*`, `weight-*`), `npcDress`, raw `mmChar` glitches & `PlayerPed` swaps | Console-confirmed NPCs (`mandy`, `vicki`, `tal_sr`, `valentina`, `hitman`, `nicole`, `andrea`, `drequan`) vs experimental flagged upfront; auto-backups before every swap; load via **Load Game** on console |
 | 3 | **Salon & Style** | Barber hair/colour/brows/lashes/beard (+ beard reset), Lucia story hairstyles & repair, parlour tattoos, manicure/pedicure nails | Uses Save Garage's clean single-row rules so hair/makeup/tattoo shops stay usable |
-| 4 | **Money, Weapons & Items** | Cash, bank (with BuckMe repair & stacks), stash, savings, pending, all 7,045 items, guns, variants, ammo, consumables, gun gear, equip-by-hash, wardrobe cleanup | Values clamp cleanly to Save Garage caps; duplicates skipped |
+| 4 | **Money, Weapons & Items** | Cash, bank (with BuckMe repair & stacks), stash, savings, pending, every catalogue item, guns, variants, ammo, consumables, gun gear, equip-by-hash, wardrobe cleanup | Values clamp cleanly to Save Garage caps; duplicates skipped |
 | 5 | **Garage & Vehicles** | Inspect parked vehicles & properties, mods, cross-car part swaps, build presets, plates, police sirens/kits, vehicle share codes & imports | Validated through Save Garage's Garage engine |
 | 6 | **World, Physique & Teleport** | Clock, health, armour, protagonist meter/skills/vest/relationship, strength/cardio/focus/weight & body repair, map fog reveal, radio, contacts, news, named/coordinate teleport | Top strength pins weight to 0 automatically so gym progression does not lock |
-| 7 | **Completion, Trophies & Power Tools** | All 25 completion modules, 55 trophies, JSON/CSV progress export, raw `/api/savedata` browser/patch, atomic multi-domain `patch`, direct `api` passthrough | Every write supports `--dry-run` first, shows **What You Will Get / What to Expect**, and keeps Xbox cloud upload gated behind `--yes` |
+| 7 | **Completion, Trophies & Power Tools** | Every completion module and trophy, JSON/CSV progress export, raw `/api/savedata` browser/patch, atomic multi-domain `patch`, direct `api` passthrough | Every write supports `--dry-run` first, shows **What You Will Get / What to Expect**, and keeps Xbox cloud upload gated behind `--yes` |
 
 <table align="center"><tr>
 <td align="center" width="32%"><img src="docs/presentation/turntable.gif" alt="Turntable of the street biker look: racer jacket, helmet, black sarong, gloves and thigh-high boots" width="100%"><br><sub>The street biker pick turning in the 3D preview</sub></td>
@@ -56,13 +57,13 @@ Run `gta6forge capabilities` at any time to see the live categorized map:
 The first time, the Xbox app on your PC signs you in. Save Garage backs up your cloud saves before anything is sent,
 and **Undo (`restore`)** puts them back.
 
-## Playermodels, NPC swaps & 35 body sliders
+## Playermodels, NPC swaps & body sliders
 
 Save Garage supports two ways to change how Lucia or Jason looks:
 
 1. **Character Looks (`charLooks` — console-confirmed method):** Keeps `PlayerPed` intact and writes the target NPC's face, hair, body, and/or outfit into the character's look records and worn cache.
-   - Browse all 1,306 looks by category: `gta6forge looks list --who lucia --category confirmed` (Mandy, Vicki, Sexyy Red, Valentina, Nicole, Andrea) or `--category nudist` / `club_beach` / `story` / `ambient`, or `--who jason --query niko`.
-   - Combine with any of the **35 body sliders** (`gta6forge looks sliders`):
+   - Browse every look in Save Garage's live catalogue by category: `gta6forge looks list --who lucia --category confirmed` (Mandy, Vicki, Sexyy Red, Valentina, Nicole, Andrea) or `--category nudist` / `club_beach` / `story` / `ambient`, or `--who jason --query niko`.
+   - Combine with any of the **body sliders** (`gta6forge looks sliders`):
      ```powershell
      gta6forge looks apply --who lucia --preset mandy --slider chest-volume=0.6 --slider butt-shape=0.9 --dry-run
      gta6forge looks apply --who lucia --body thicc --cloud --saves "Child's Play" --yes
@@ -100,7 +101,7 @@ gta6forge make "black bandeau, black sarong, gold hoops, heels"
 gta6forge make "nudist" --who jason
 ```
 
-The forge picks the best match for each piece from Save Garage's catalogue (2,755 Lucia + 2,688 Jason garments). It prefers
+The forge picks the best match for each piece from Save Garage's live garment catalogue for that character. It prefers
 owned pieces and pieces the game keeps, renders a front and back 3D preview, and optionally saves to your preset.
 
 ![gta6forge make turning "red bikini top, denim shorts, aviators, gold hoops, white sneakers" into five garments, with the rendered front and back](docs/presentation/make-demo.jpg)
@@ -149,7 +150,7 @@ write-up in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 Every command speaks JSON when piped, or with `--json`. The agent contract (output, exit codes, non-interactive rules, release) is [AGENTS.md](AGENTS.md).
 
-1. Run `gta6forge guide` (every command in one line; `gta6forge guide <command>` for its options), `gta6forge capabilities` (all 7 categories + counts) and `gta6forge inspect` (reads current save state).
+1. Run `gta6forge guide` (every command in one line; `gta6forge guide <command>` for its options), `gta6forge capabilities` (all 7 categories + the live catalogue counts) and `gta6forge inspect` (reads current save state).
 2. Use `catalog`, `outfits-builtin`, `looks list`, `looks sliders`, `items search`, `teleport list` to pick exact hashes/sliders.
 3. Preview any mutation with `--dry-run` (reads `whatYouGet`: changes, evidence tier, expectations, backup info, exact `edit` JSON), then write with `--file <SARC000N>` or `--cloud --yes`.
 4. Combine multiple subsystems in a single save write with `gta6forge patch --data '{...}'`, or hit any Save Garage endpoint with `gta6forge api GET|POST /api/...`.

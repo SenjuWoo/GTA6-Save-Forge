@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gta6-save-forge"
 dynamic = ["version"]
-description = "Full AI-ready GTA VI save forge via Save Garage: Lucia & Jason outfits, 1,306 NPC playermodels, 35 body sliders, salon, money, weapons, garage, world, teleport, completion, and 3D previews"
+description = "Full AI-ready GTA VI save forge via Save Garage: Lucia & Jason outfits, NPC playermodel swaps, body sliders, salon, money, weapons, garage, world, teleport, completion, and 3D previews"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

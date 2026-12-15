@@ -345,7 +345,7 @@ def _slider_slug(name):
 
 
 def body_sliders(home=None):
-    """Read Save Garage's 35 body sliders (engine/bodysliders.json) with friendly slugs and categories."""
+    """Read Save Garage's body sliders (engine/bodysliders.json) with friendly slugs and categories."""
     h = home or find_home()
     p = h / 'engine' / 'bodysliders.json'
     if not p.is_file():

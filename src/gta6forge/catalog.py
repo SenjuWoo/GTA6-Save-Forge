@@ -2,7 +2,7 @@
 
 catalogue: every garment Save Garage knows for Lucia and Jason (GET /api/garments), cached once per Save Garage version
            in workspace/cache/.
-builtin_outfits: Save Garage's 52 game outfits plus modded/tryhard/costume looks (/api/modded-looks), cached per version.
+builtin_outfits: Save Garage's game outfits plus modded/tryhard/costume looks (/api/modded-looks), cached per version.
 wardrobe:  what one story save says about Lucia or Jason: owned garments, seen states, modelStates, guessStates, labels.
            Cached in workspace/cache/wardrobe.json (Lucia) and workspace/cache/wardrobe-jason.json (Jason).
 """

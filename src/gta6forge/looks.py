@@ -1,4 +1,4 @@
-"""Playermodels, NPC look swaps (1,306 presets), 35 body sliders, npcDress, mmChar glitches, and Salon helpers.
+"""Playermodels, NPC look swaps, body sliders, npcDress, mmChar glitches, and Salon helpers.
 
 Two playermodel swap routes exist in Save Garage 1.60+:
   1. charLooks (recommended / console-confirmed): keeps PlayerPed as player_lucia/player_jason and writes the target
@@ -92,7 +92,7 @@ def _looks_cache_path(version):
 
 
 def _load_charlooks_from_sg_engine(home):
-    """Read all 1,306 presets cleanly from Save Garage's engine/charlooks.py without modifying Save Garage."""
+    """Read every preset cleanly from Save Garage's engine/charlooks.py without modifying Save Garage."""
     eng_dir = str(home / 'engine')
     added = eng_dir not in sys.path
     if added:
@@ -154,7 +154,7 @@ def _load_charlooks_via_api(e):
 
 
 def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50):
-    """All 1,306 Save Garage character looks, cached per Save Garage version and filterable by character/category/words."""
+    """Every Save Garage character look, cached per Save Garage version and filterable by character/category/words."""
     home = sg.find_home()
     ver = sg.version(home)
     path = _looks_cache_path(ver)
@@ -229,7 +229,7 @@ def check_look(preset):
                next_cmd=f'gta6forge looks list --query {near[0] if near else key}')
 
 
-# ------------------------------------------------------------------ 35 body sliders
+# ------------------------------------------------------------------ body sliders
 # Named body shapes, expanded to slider pairs. Values are the game's own steps; 1.0 is the ceiling of
 # every slider's kit list, so nothing here can go past what the game itself offers.
 BODY_PRESETS = {
@@ -343,7 +343,7 @@ def parse_sliders(pairs, home=None):
                            fix='Use the exact slug from "gta6forge looks sliders".', code='bad_args')
             else:
                 raise Stop(f'Unknown body slider "{k}".',
-                           fix='Run "gta6forge looks sliders" to list all 35 sliders.', code='bad_args')
+                           fix='Run "gta6forge looks sliders" to list every slider.', code='bad_args')
         if vl in ('', 'none', 'off', 'clear'):
             chosen[s['id']] = ''
             summary.append({'id': s['id'], 'slug': s['slug'], 'name': s['name'], 'value': None, 'kit': ''})

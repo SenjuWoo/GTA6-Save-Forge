@@ -2,12 +2,12 @@
 
 Seven categories organize every feature across CLI, JSON output, guide, menu, and agent skill:
   1. outfits      - Outfits & Wardrobe (Lucia & Jason garments, describe-to-outfit, presets, 3D previews, install)
-  2. playermodels - Playermodels, NPC Swaps & 35 Body Sliders (charLooks, npcDress, mmChar glitches & PlayerPed swap)
+  2. playermodels - Playermodels, NPC Swaps & Body Sliders (charLooks, npcDress, mmChar glitches & PlayerPed swap)
   3. salon        - Salon & Style (barber, story hair, tattoos, nails)
-  4. gear         - Money, Weapons & Items (cash/bank, 7,045 items, guns, attachments, ammo, consumables, equip)
+  4. gear         - Money, Weapons & Items (cash/bank, items, guns, attachments, ammo, consumables, equip)
   5. garage       - Garage & Vehicles (parked cars, properties, mods, part swaps, police kits, plates, share codes)
   6. world        - World, Physique & Teleport (clock, health, armour, levels, body repair, capacities, fog, teleport)
-  7. power        - Completion, Trophies & Power Tools (25 completion modules, trophies, raw browser/patch, atomic patch, API)
+  7. power        - Completion, Trophies & Power Tools (completion modules, trophies, raw browser/patch, atomic patch, API)
 """
 import json
 import re
@@ -22,14 +22,14 @@ CATEGORIES = [
     {
         'id': 'outfits',
         'title': 'Outfits & Wardrobe',
-        'summary': 'Lucia & Jason garments (5,440), built-in game outfits (52) + modded/costume looks (44), NSFW/nudist base layers, presets, 3D renders, Xbox cloud & local save install.',
+        'summary': 'Lucia & Jason garments, built-in game outfits + modded/costume looks, NSFW/nudist base layers, presets, 3D renders, Xbox cloud & local save install.',
         'commands': ['catalog', 'outfits-builtin', 'make', 'preview', 'presets', 'show', 'install', 'capture', 'share', 'file'],
         'evidence': 'tested (Lucia curated & cloud install); experimental-confirmed (Jason & costume try-ons)',
     },
     {
         'id': 'playermodels',
         'title': 'Playermodels, NPC Swaps & Body Sliders',
-        'summary': 'Swap Lucia or Jason into 1,306 NPC looks (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist/Dancer NPCs), tune 35 body sliders, dress NPCs (npcDress), or apply raw mmChar kit glitches & PlayerPed swaps.',
+        'summary': 'Swap Lucia or Jason into any NPC look in the live Save Garage catalogue (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist/Dancer NPCs), tune the body sliders, dress NPCs (npcDress), or apply raw mmChar kit glitches & PlayerPed swaps.',
         'commands': ['looks list', 'looks sliders', 'looks apply', 'looks restore', 'looks dress', 'looks glitch', 'looks glitch-catalog'],
         'evidence': 'experimental-confirmed (charLooks Mandy/Vicki/Sexyy Red/Valentina/Niko/Nicole/Andrea/Dre\'Quan); experimental-untested (other NPCs, npcDress, mmChar)',
     },
@@ -43,7 +43,7 @@ CATEGORIES = [
     {
         'id': 'gear',
         'title': 'Money, Weapons & Items',
-        'summary': 'Cash, bank (up to stacks/BuckMe repair), stash, savings, pending, all 7,045 items, guns, variants, ammo, consumables, weapon gear, equip-by-hash, wardrobe cleanup.',
+        'summary': 'Cash, bank (up to stacks/BuckMe repair), stash, savings, pending, every catalogue item, guns, variants, ammo, consumables, weapon gear, equip-by-hash, wardrobe cleanup.',
         'commands': ['money inspect', 'money set', 'weapons inspect', 'weapons add', 'weapons gear', 'items search', 'items code', 'items add', 'items remove-clothing', 'items remove-cosmetics', 'items equip', 'items repair'],
         'evidence': 'tested (money, guns, variants, consumables); experimental-untested (gun gear, removeClothing, equip)',
     },
@@ -64,7 +64,7 @@ CATEGORIES = [
     {
         'id': 'power',
         'title': 'Completion, Trophies & Power Tools',
-        'summary': 'All 25 completion modules (cheats, challenges, collectibles, compendium, gyms, gangs, heists, encounters...), trophies, progress export, raw /api/savedata browser/patch, atomic multi-domain patch, and direct Save Garage API passthrough.',
+        'summary': 'Every completion module (cheats, challenges, collectibles, compendium, gyms, gangs, heists, encounters...), trophies, progress export, raw /api/savedata browser/patch, atomic multi-domain patch, and direct Save Garage API passthrough.',
         'commands': ['capabilities', 'inspect', 'completion inspect', 'completion export', 'completion apply', 'raw browse', 'raw patch', 'patch', 'api', 'restore', 'doctor', 'plan'],
         'evidence': 'tested (compendium, cheats, trophies); power tools operate directly on Save Garage endpoints',
     },

@@ -140,7 +140,7 @@ def build_parser():
     p.add_argument('--no-wardrobe', action='store_true', help="ignore your save's wardrobe (owned pieces, states)")
     p.add_argument('--from-save', dest='save', help='read the wardrobe from this decrypted save file')
 
-    p = add('catalog', 'search Lucia & Jason garments (5,440 items, incl. NSFW/nudist/costume)', 'catalog', cat='outfits')
+    p = add('catalog', 'search Lucia & Jason garments (live catalogue, incl. NSFW/nudist/costume)', 'catalog', cat='outfits')
     p.add_argument('text', nargs='?', default='')
     p.add_argument('--who', choices=['lucia', 'jason', 'all'], default='lucia')
     p.add_argument('--cat', help='tops, bottoms, shoes, underwear, jewellery, piercings, hats, glasses, costume, ...')
@@ -151,7 +151,7 @@ def build_parser():
     _add_limit(p)
     p.add_argument('--refresh', action='store_true', help='read the catalogue and wardrobe again')
 
-    p = add('outfits-builtin', 'list Save Garage 52 game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
+    p = add('outfits-builtin', 'list Save Garage game outfits + modded/tryhard/costume looks', 'outfits_builtin', cat='outfits')
     p.add_argument('text', nargs='?', default='')
     p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--group', choices=['game', 'modded', 'costume'])
@@ -182,17 +182,17 @@ def build_parser():
     p.add_argument('--out')
 
     # ---- Category 2: Playermodels, NPC Swaps & Body Sliders
-    plooks = add('looks', 'playermodels, 1,306 NPC swaps, 35 body sliders, npcDress, and mmChar glitches', 'looks', cat='playermodels')
+    plooks = add('looks', 'playermodels, NPC look swaps, body sliders, npcDress, and mmChar glitches', 'looks', cat='playermodels')
     lsub = plooks.add_subparsers(dest='looks_cmd', required=True, metavar='action')
 
-    p = lsub.add_parser('list', help='list/search 1,306 NPC looks (confirmed, nudist, club_beach, story, ambient)')
+    p = lsub.add_parser('list', help='list/search the NPC looks in the live Save Garage catalogue (confirmed, nudist, club_beach, story, ambient)')
     p.add_argument('--who', choices=['lucia', 'jason'])
     p.add_argument('--category', choices=['confirmed', 'nudist', 'club_beach', 'story', 'own', 'ambient'])
     p.add_argument('--query', default='')
     _add_limit(p)
     p.add_argument('--refresh', action='store_true')
 
-    p = lsub.add_parser('sliders', help='list all 35 body sliders (chest, butt/hips, thigh, muscle, weight)')
+    p = lsub.add_parser('sliders', help='list every body slider Save Garage defines (chest, butt/hips, thigh, muscle, weight)')
     p.add_argument('--cat', choices=['chest', 'butt_hips', 'thighs', 'muscle', 'weight', 'other'])
     p.add_argument('--full', action='store_true', help='include every slider step and its kit id')
 
@@ -311,9 +311,9 @@ def build_parser():
     p.add_argument('--patch-file')
     _add_target_flags(p)
 
-    pitems = add('items', 'search 7,045 items, look up item codes, add/equip/remove items, repair inventory', 'items', cat='gear')
+    pitems = add('items', 'search the live item catalogue, look up item codes, add/equip/remove items, repair inventory', 'items', cat='gear')
     isub = pitems.add_subparsers(dest='items_cmd', required=True, metavar='action')
-    p = isub.add_parser('search', help='search Save Garage 7,045-item catalog')
+    p = isub.add_parser('search', help='search Save Garage\'s live item catalog')
     p.add_argument('query', nargs='?', default='')
     p.add_argument('--kind', help='clothing, weapon, attachment, camo, finish, hair, makeup, tattoo, piercing, nail_polish...')
     p.add_argument('--who', choices=['lucia', 'jason'])
@@ -411,7 +411,7 @@ def build_parser():
     # ---- Category 7: Completion, Trophies & Power Tools
     pcomp = add('completion', 'inspect/export 100%% progress & trophies, or unlock cheats/awards/modules', 'completion', cat='power')
     csub = pcomp.add_subparsers(dest='comp_cmd', required=True, metavar='action')
-    p = csub.add_parser('inspect', help='inspect all 25 completion modules and 55 trophies')
+    p = csub.add_parser('inspect', help='inspect every completion module and trophy')
     _add_read_flags(p)
     p = csub.add_parser('export', help='export progress as json or csv')
     p.add_argument('--format', choices=['json', 'csv'], default='json')
@@ -717,7 +717,7 @@ def run_menu(a):
         print('   4  List outfits in a preset / choose default')
         print('   5  Capture in-game outfits or write share codes')
         print('  [Playermodels, Body Sliders & Salon]')
-        print('   6  Browse NPC playermodels & 35 body sliders (looks)')
+        print('   6  Browse NPC playermodels & body sliders (looks)')
         print('   7  Swap playermodel / apply body sliders (dry-run preview first)')
         print('  [Gear, Garage, World & Completion]')
         print('   8  Inspect local/cloud save summary across all categories')

@@ -612,6 +612,20 @@ class AgentContract(Env):
         d = json.loads(self.run_raw('plan', 'make lucia thicc', '--json')[1])
         self.assertIn('looks apply', d['example'])
 
+    # an exact Save Garage catalogue size (1,306 looks, 7,045 items, 35 sliders...) goes stale on the next Save Garage
+    # release; the live counts come from `capabilities`, so help, capabilities and the shipped docs quote none
+    FIXED_COUNT = re.compile(r'\b\d{1,3},\d{3}\b|\b\d+ (?:NPC|body sliders?|game outfits|modded|completion modules|'
+                             r'trophies|items|garments|looks|female nudist)\b', re.I)
+
+    def test_no_fixed_catalogue_counts(self):
+        texts = {'guide --full': self.run_raw('guide', '--full', '--json')[1],
+                 'capabilities': json.dumps(saveops.CATEGORIES)}
+        for doc in ('README.md', 'skills/gta6-save-forge/SKILL.md', 'pyproject.toml'):
+            texts[doc] = (ROOT / doc).read_text('utf-8')
+        for name, text in texts.items():
+            self.assertEqual(self.FIXED_COUNT.findall(text), [], name)
+        self.assertTrue(self.FIXED_COUNT.search('list/search 1,306 NPC looks'))   # the guard still bites
+
     def test_doctor_warns_on_skill_drift_and_dead_config(self):
         t = Path(self.tmp.name)
         src = t / 'src' / 'gta6-save-forge'
