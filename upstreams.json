@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "owner": "gta6-save-forge",
+  "upstreams": [
+    {
+      "id": "save-garage",
+      "kind": "github-release",
+      "source": "NotHGM/save-garage",
+      "tested": "1.63.0",
+      "adopt": "QUALITY.md",
+      "note": "Open-source desktop app the forge drives; the installed version shows in gta6forge doctor; tested statement in QUALITY.md, minimum 1.60.0 in src/gta6forge/sg.py."
+    },
+    {
+      "id": "chromium-browser",
+      "kind": "manual",
+      "source": "Microsoft Edge or Google Chrome (headless, previews only)",
+      "tested": "unpinned",
+      "adopt": "THIRD-PARTY.md",
+      "note": "Any Chromium browser works; no version is pinned or documented."
+    }
+  ]
+}
