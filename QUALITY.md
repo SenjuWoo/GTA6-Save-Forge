@@ -5,15 +5,15 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.9.1
-Commit: 85f02398663bf1d40f9a6efc2370c33f54ebd1a8
-Date: 2026-12-15
-Assessor: claude-opus-5-5, the 0.9.1 patch pass (assessed on local main, then released as v0.9.1 on that commit); scores come from the commands run in this pass and the 0.9.0 passes, and the owner's console results in STATE.md
+Commit: 79791721acfbe8bee9ff92199e7e82b9a851fbb8
+Date: 2026-12-17
+Assessor: claude-opus-5-5, the 0.9.1 patch pass (assessed on local main, then released as v0.9.1 on that commit); scores come from the commands run in this pass and the 0.9.0 passes, and the owner's console results in STATE.md; re-checked 2026-12-17 against Save Garage 1.64.0 (its checksum-verified Windows zip through `SAVEGARAGE_HOME`) with no forge change
 Verdict: usable-with-gaps
 Bar: Save Garage's own desktop app (manual per-tab editing with its checks and backups), and an agent CLI that a fresh model can drive from one small listing
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Works as asked (every requested feature, end to end) | 4 | run: `looks apply --preset andrea --dry-run` against Save Garage 1.63.0 gives "would patch"; `--preset nosuchlook` exits 2 `unknown_look`; `plan "make lucia thicc"` routes to `looks`. user: console tests 1 and 2 pass, test 3 partly (STATE.md Open limits) |
+| Works as asked (every requested feature, end to end) | 4 | run: `looks apply --preset andrea --dry-run` against Save Garage 1.63.0 and 1.64.0 gives "would patch"; `doctor --live` on 1.64.0 all OK; `--preset nosuchlook` exits 2 `unknown_look`; `plan "make lucia thicc"` routes to `looks`. user: console tests 1 and 2 pass, test 3 partly (STATE.md Open limits) |
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: `guide` 4.5 KB piped (was 35.5 KB); listings 4.0-7.3 KB with 20 rows; usage errors are one JSON envelope with `next`, stderr empty |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 3 | cmd: `python tests/run_tests.py` covers bad args, unknown looks, no Save Garage and a fake engine for the no-prompt paths; cloud sends, previews and `doctor --live` were not run in this pass |
 | Code and data health (structure, no dead or copied leftovers) | 3 | file: `cli.py` and `saveops.py` are large single modules; run: help, `capabilities`, README, skill and package description quote no fixed catalogue count (a test guards it) |
