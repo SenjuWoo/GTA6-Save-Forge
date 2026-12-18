@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.10.0
-Commit: PENDING
+Commit: b8537a77e8c8
 Date: 2026-12-18
 Assessor: claude-opus-5-5, the 0.10.0 Save Garage 1.63-1.64 sync pass; an independent verifier pass (claude-sonnet-5-5) returned PASS with three nits, all fixed; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
