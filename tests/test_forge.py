@@ -875,8 +875,9 @@ class Release(unittest.TestCase):
 
     # Named in the shipped docs but not meant to travel in the zip: the GitHub workflow runs on GitHub, dist/ is
     # what the builder writes, and workspace/ (with its sub-folders) is private data the forge creates at run time.
+    # lesson-inbox/ is the maintainer's local (git-excluded) inbox and lesson.py belongs to the AI bundle.
     REPO_OR_RUNTIME_ONLY = {'release.yml', 'dist/', 'workspace/', 'workspace/look-backups/', 'cache/', 'logs/',
-                            'look-backups/', 'previews/', 'share/', '.sgoutfit.json'}
+                            'look-backups/', 'previews/', 'share/', '.sgoutfit.json', 'lesson-inbox/', 'lesson.py'}
     SHIPPED_DOCS = ('AGENTS.md', 'CLAUDE.md', 'README.md', 'THIRD-PARTY.md', 'docs/FINDINGS.md',
                     'skills/gta6-save-forge/SKILL.md')
 

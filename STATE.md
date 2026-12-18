@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.10.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.10.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 

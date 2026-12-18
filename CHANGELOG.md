@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Agent docs: `AGENTS.md` has a learning-loop rule. An agent reads the local `lesson-inbox/` before working and closes each lesson on its merits, and hands anything another tool's owner should not have to rediscover to that owner with the AI bundle's `lesson.py drop`, not only defects. The release-zip test allows those two names, which never ship.
+
 ## 0.10.0
 
 Synced with Save Garage 1.63.0-1.64.0. Every new option was written by the real 1.64.0 engine to a copy of a story save and read back; none has been loaded on a console yet, and each says so in its dry run.
