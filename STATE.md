@@ -11,6 +11,10 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
   secret-scanning alerts empty. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded
   assets match SHA256SUMS. On this PC the documented installer (Windows PowerShell 5.1, `PSModulePath` cleared)
   exits 0 and `gta6forge doctor` is all OK with both skill copies matching the source. v0.9.0 stays published as it is.
+- Save Garage 1.64.0 (2026-12-17) checked without a forge change: with `SAVEGARAGE_HOME` on its checksum-verified
+  Windows zip, `doctor --live` is all OK (5445 garments, 52 outfits, 7045 items, 35 sliders), `looks apply --preset
+  andrea --dry-run` gives "would patch" and the listings run. Its API.md differs from 1.63.0 only in the version.
+  The installed app (1.63.0) updates itself on its next start. Pin: `upstreams.json`.
 
 ## NEXT ACTION
 
