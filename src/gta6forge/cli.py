@@ -110,6 +110,10 @@ def build_parser():
     p.add_argument('--dry-run', action='store_true', help='check and show the plan, write and send nothing')
     p.add_argument('--yes', action='store_true', help='send without asking')
     p.add_argument('--wait', type=float, default=15, help='minutes to wait for GTA VI to be quit on Xbox (default 15)')
+    p.add_argument('--layer', action='store_true',
+                   help='experimental (1.64.0): let two pieces share one spot, e.g. fishnets under a thong')
+    p.add_argument('--allow-untested', action='store_true',
+                   help='experimental: pieces with an untested way of wearing go on in Save Garage\'s best guess')
 
     p = add('restore', 'put back the Xbox cloud saves from before the last send', 'restore', cat='power')
     p.add_argument('--yes', action='store_true')
@@ -133,6 +137,8 @@ def build_parser():
     p.add_argument('--under', choices=['base', 'keep'], help='base: nudist base layer; keep: default underwear stays')
     p.add_argument('--avoid', help='words to steer away from, e.g. denim,leather')
     p.add_argument('--variants', type=int, default=1, help='generate up to N outfit variations (default 1)')
+    p.add_argument('--layer', action='store_true',
+                   help='keep two pieces on one spot (fishnets under a thong); install sends them with --layer')
     p.add_argument('--add-to', help='preset to add it to (default: my-outfits / jason-outfits)')
     p.add_argument('--save', dest='save_it', action='store_true', help='add it without asking')
     p.add_argument('--dry-run', action='store_true', help='never save it')
@@ -201,7 +207,12 @@ def build_parser():
     p.add_argument('--preset', help='NPC look id (e.g. mandy, vicki, tal_sr, valentina, hitman, ped_5238feaf)')
     p.add_argument('--parts', help='comma-separated parts: face,hair,body,outfit or "all" (default: face,hair,body; '
                                    'the look\'s outfit can leave saved-outfit slots unwearable)')
-    p.add_argument('--own-skin', action='store_true', help='keep character\'s own skin overlay on NPC look')
+    p.add_argument('--own-skin', action='store_true',
+                   help='keep the character\'s own skin under the look (Save Garage ownSkin; confirmed looks since 1.63.0)')
+    p.add_argument('--redraw', action='store_true',
+                   help='experimental (1.64.0, Vicki only): also write the look\'s hair colour and body into empty render slots')
+    p.add_argument('--add-pieces', action='store_true',
+                   help='a recipe look\'s other pieces too (1.62.0, Niko Bellic on Jason)')
     p.add_argument('--clean', action='store_true',
                    help='reset to the character\'s own look first, so no piece of the previous look stays in the save '
                         '(use when switching looks, or to get an NPC look bare for dressing piece by piece)')
@@ -216,9 +227,29 @@ def build_parser():
                         '(presets are tuned at level 2)')
     _add_target_flags(p)
 
+    p = lsub.add_parser('headswap', help="an NPC's face and hair on the character's body, skin matched (no seam)")
+    p.add_argument('--preset', required=True, help='NPC look id (e.g. vicki, mandy, andrea, ped_5238feaf)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--skin', choices=['look', 'own'], default='look',
+                   help='look (default, proven on Xbox): the look\'s body skin too, so head and body match; '
+                        'own: the character\'s own skin under the look\'s head (ownSkin, not console-tested)')
+    p.add_argument('--clean', action='store_true', help='reset to the character\'s own look first')
+    p.add_argument('--slider', action='append', default=[], help='body slider slug=val (repeatable)')
+    p.add_argument('--body', help='named body shape: thicc, thicc-belly, slim')
+    p.add_argument('--body-scale', type=float, default=1.0, help='dial the body shape down, 0.1..1.0')
+    p.add_argument('--fat', type=int, choices=[0, 1, 2, 3], default=None, help='the character\'s fat level (0..3)')
+    p.add_argument('--redraw', action='store_true', help='experimental (Vicki only): render redraw of hair colour and body')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('reset-sliders', help='every body slider back to the plain build (Save Garage 1.64.0)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    _add_target_flags(p)
+
     p = lsub.add_parser('restore', help='restore original look from workspace/look-backups (or preset=own)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--backup', help='optional path to specific backup .json')
+    p.add_argument('--anyway', action='store_true',
+                   help='after restore_mismatch: write the copy\'s own face, hair and body over the records as they are now')
     _add_target_flags(p)
 
     p = lsub.add_parser('closet', help="list a look's own clothes (NPC-only garments the stores never sell)")
@@ -230,6 +261,10 @@ def build_parser():
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--ids', help='garment ids (id or id:state, comma-separated)')
     p.add_argument('--preset', help="wear all of a look's own clothes (see 'looks closet') instead of --ids")
+    p.add_argument('--force', action='store_true',
+                   help='experimental (1.63.1): let NPC-only / other-body pieces through (they may not render)')
+    p.add_argument('--wear', action='store_true',
+                   help='experimental (1.64.0): also load forced pieces on when the save opens (implies --force)')
     _add_target_flags(p)
 
     p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')
@@ -649,6 +684,11 @@ def run_guide(a):
 ROUTES = [
     ('restore', ('undo', 'restore', 'revert', 'roll back', 'rollback', 'put back'), 'gta6forge restore'),
     # looks before salon/world: "make lucia thicc" or "look like andrea" is a look/body edit, never an outfit
+    ('looks', ('head swap', 'headswap', 'face swap', 'swap head', 'swap face', 'skin mismatch', 'skin match',
+               'mismatched skin', 'skin tone'), 'gta6forge looks headswap --who lucia --preset vicki --dry-run'),
+    ('looks', ('reset slider', 'reset body', 'reset my body', 'reset her body', 'reset his body', 'undo body',
+               'plain body', 'default body', 'body back to normal'),
+     'gta6forge looks reset-sliders --who lucia --dry-run'),
     ('looks', ('playermodel', 'player model', 'ped swap', 'mandy', 'vicki', 'valentina', 'sexyy', 'niko', 'andrea',
                'nicole', 'npc swap', 'body slider', 'sliders', 'body shape', 'thicc', 'thick', 'curvy', 'slim body',
                'slimmer', 'look like', 'looks like', 'closet', 'chest', 'butt', 'waist', 'thigh', 'npc dress'),
@@ -771,7 +811,7 @@ def run_menu(a):
                 sl_raw = input('  Sliders (space-separated slug=val, e.g. chest-volume=0.6, or Enter): ').strip()
                 sliders = sl_raw.split() if sl_raw else []
                 r = S.cmd_looks(ns(looks_cmd='apply', who=who, preset=preset, parts=None, own_skin=False,
-                                   slider=sliders, file=None, out=None, cloud=False, saves=None, dry_run=True, yes=False, wait=15))
+                                   redraw=False, add_pieces=False, slider=sliders, file=None, out=None, cloud=False, saves=None, dry_run=True, yes=False, wait=15))
             elif ch == '8':
                 r = S.cmd_inspect(ns(file=None, cloud=False, save=None, sections=None))
             elif ch == '9':

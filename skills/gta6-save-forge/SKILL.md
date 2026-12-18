@@ -31,6 +31,7 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 - 3D Preview: `gta6forge preview [--preset <id>] [--who lucia|jason] [--kind outfit|garment|vehicle|weapon] [--key <id>]`
 - Install / Share / Capture: `install --preset <id> [--who ...] --dry-run` then `--yes`; `file <SARC000N>`; `capture --who ...`; `share --preset <id>` (`SG1-L-...` / `SG1-J-...`); `restore --yes` (undoes the **last send only**).
   - `install` fills the first empty outfit slot in the save's order and can land in a slot the user cares about: read/capture the slots first when their outfits matter.
+  - Two pieces on one spot: `make --layer` keeps both (marks the outfit layered) and `install --layer` sends Save Garage 1.64.0's `allowSlotClash` (top-level in `outfitEditor`); without it the engine refuses `slot_clash`. Fishnet tights under one pair of briefs/bikini bottoms/thong pass without it. `install --allow-untested` sets the character's `allowUntested`.
   - To put an exact slot back: `patch --data '{"outfitEditor":{"lucia":{"acknowledgeUnverified":true,"slots":{"<slot>":{"kits":[[g,state],...],"label":"<hex>","flag":0,"allowUnwritten":true}}}}}'` — costume/base-layer pieces need `allowUnwritten`, or the write fails with `save_unknown_state`.
 
 ## Category 2: Playermodels, NPC Swaps & Body Sliders (`looks`)
@@ -39,16 +40,19 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
   - `confirmed` (console-tested): `mandy`, `vicki`, `tal_sr` (Sexyy Red), `valentina`, `nicole`, `andrea` (Lucia); `hitman` (Niko Bellic), `drequan` (Jason).
   - `nudist` includes female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
 - List every body slider: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
-- Swap playermodel and/or apply body sliders (auto-saves restore backup to `workspace/look-backups/`):
-  `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--clean] [--body thicc|thicc-belly|slim|max] [--body-scale 0.1..1.0] [--fat 0..3] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
+- Swap playermodel and/or apply body sliders (the own look is kept in `workspace/look-backups/` before the first swap):
+  `gta6forge looks apply --who lucia --preset mandy [--parts face,hair,body,outfit] [--own-skin] [--redraw] [--add-pieces] [--clean] [--body thicc|thicc-belly|slim|max] [--body-scale 0.1..1.0] [--fat 0..3] [--slider chest-volume=0.6 --slider butt-shape=0.9] [--file ... | --cloud | --dry-run]`
+  - `--redraw` (Save Garage 1.64.0, Vicki only, experimental): also writes her hair colour and body into empty render slots. `--add-pieces` (1.62.0): Niko Bellic's other recipe pieces on Jason. A look that can't take an opt-in stops with `bad_args` before anything starts; an older Save Garage stops with `save_garage_too_old`.
+- Head swap with matching skin: `gta6forge looks headswap --who lucia --preset vicki [--skin look|own]` — `look` (default) = face,hair,body (proven on an Xbox: no seam); `own` = face,hair + `ownSkin` (the character's own skin under the look's head, Save Garage 1.63.0+, not console-tested).
+- Reset the body sliders to the plain build: `gta6forge looks reset-sliders --who lucia` (Save Garage 1.64.0 `resetShape`, sent alone).
   - Console tip: load playermodel-swapped saves manually from **Load Game** in GTA VI (not Continue).
   - `--parts face,hair` leaves the character's own body skin (head/body tone mismatch); include `body` for a matching skin. `faceOnly` looks (Andrea + a few) already use the player's skin.
   - `--fat 0..3` compensates for the game's fat scale (weight level 0..3, `$0x98a91935 = 4 x strength + weight`): the mass sliders shift by `(2 - fat) x 0.2`. Presets are tuned at level 2.
   - Sliders are absolute positions, not offsets; 0.1 steps (muscle/lift/height are 0.2, between-step values snap up).
 - List a look's own clothes (NPC-only pieces included) and wear them:
   `gta6forge looks closet --preset vicki [--part outfit|body|face|hair]` / `gta6forge looks dress --who lucia --preset vicki [--ids id:state,...] [--file ... | --cloud]`
-  - NPC-only garments are refused by the engine (`save_npc_only`): `closet` can list them, `dress` cannot write them. Only garments that also exist as player items can be worn.
-- Restore original look: `gta6forge looks restore --who lucia|jason [--file ... | --cloud]`
+  - NPC-only garments are refused by default (`save_npc_only`). `dress --force` (1.63.1) writes them into the worn record anyway and `--wear` (1.64.0, implies `--force`) also marks owned ones worn so they load on; look pieces (an NPC's head, hair, skin) are declined and named in the log. Not console-tested: the game may not draw them.
+- Restore original look: `gta6forge looks restore --who lucia|jason [--anyway] [--file ... | --cloud]` — the kept copy goes back byte for byte; after `restore_mismatch` (the game rewrote the look since), `--anyway` writes its face, hair and body over the records as they are now.
 - Dress an active NPC look directly: `gta6forge looks dress --who lucia --ids <id1,id2:state> [--file ... | --cloud]`
 - Raw look-kit glitches & experimental `PlayerPed` swap (`mmChar`):
   `gta6forge looks glitch-catalog [--kind tattoo|hair|colour|piercing|clothing] [--query "..."]`

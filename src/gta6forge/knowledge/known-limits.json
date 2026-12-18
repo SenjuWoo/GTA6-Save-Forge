@@ -1,7 +1,7 @@
 {
  "format": "gta6-known-limits",
  "version": 2,
- "provenance": "In-game tests on Xbox Series & PS5 (GTA VI story saves edited through Save Garage 1.56.0-1.60.0), December 2026. Each entry says what was seen. Re-test after a game update.",
+ "provenance": "In-game tests on Xbox Series & PS5 (GTA VI story saves edited through Save Garage 1.56.0-1.64.0), December 2026. Each entry says what was seen. Re-test after a game update.",
  "base_layer": {
   "top": {"id": "c0c41438", "state": "44e21c90", "what": "Lucia base layer, top half: replaces the default top underwear."},
   "bottom": {"id": "de83cfed", "state": "44e21c90", "what": "Lucia base layer, bottom half: replaces the default bottom underwear, also under a skirt or sarong."}
@@ -90,15 +90,20 @@
   "what": "Jason's 10 listed Saved Outfits slot ids (wardrobe slot order; a1205245 is unlisted Soldier).",
   "slots": ["563e915a", "6d89bedc", "880274e1", "9c0b9d3b", "9dc7a0b3", "b8a05664", "ca6379ea", "e251a9c6", "fd375f91", "fefd631d"]
  },
+ "outfit_notes_164": [
+  "Save Garage refuses two garments at one wardrobe slot (slot_clash) except fishnet tights under one pair of briefs, bikini bottoms or a thong. 1.64.0's experimental allowSlotClash ('make --layer', 'install --layer') lets both stay; on a PS5 two lower-body pieces in one saved outfit hid it, so the game may hide a layered outfit."
+ ],
  "playermodel_notes": [
   "Community 'play as' NPC saves (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic) keep PlayerPed as player_lucia/player_jason and swap the look records + worn cache via Save Garage's charLooks.",
   "Direct PlayerPed swaps via mmChar (cs_vicki, cs_valentina, cs_andy, cs_bret_vogel, or any 8-hex ped hash) are experimental and untested on consoles; the game may ignore or revert PlayerPed.",
  "Console result (Xbox, cs_vicki, 13 Dec): the swap is written correctly (PED model 0x13ee48c8 in both the local and cloud save) but the game ignores it on load — Lucia loads as herself, and the cloud save keeps the hash, so the game is not rewriting it. Use 'looks apply --preset vicki' (charLooks face/hair) instead: community look swaps are the confirmed route.",
- "Face and body skin are separate kits: '--parts face,hair' gives an NPC's head on Lucia's body skin, which reads as a mismatched (darker) body under a light head. Include 'body' in the parts to carry the look's skin kits; the body sliders live in 'shape', so the shape stays as written.",
- "NPC-only garments cannot be worn at all: 'looks dress' with Vicki's own pieces (c679fde8, 2bef8f94, 0505c0fb, 614a8cef) is refused by the engine with save_npc_only, each piece alone and all together, even with her look active. The same refusal hit the look's outfit part in 0.2.3 (save_npc_only ba454b18). 'looks closet' can list them, but the player's worn record will not accept them; only garments that also exist as player items can be worn.",
+ "Face and body skin are separate kits: '--parts face,hair' gives an NPC's head on Lucia's body skin, which reads as a mismatched (darker) body under a light head. Include 'body' in the parts to carry the look's skin kits; the body sliders live in 'shape', so the shape stays as written. 'looks headswap --preset <look>' does exactly that (face,hair,body). '--skin own' instead keeps the character's own skin under the look's head (Save Garage ownSkin, confirmed looks since 1.63.0; not console-tested). Complexion and fine skin overlays live in the game model, not the save, so a small tone difference can remain on some looks (Save Garage GitHub #552).",
+ "NPC-only garments cannot be worn at all: 'looks dress' with Vicki's own pieces (c679fde8, 2bef8f94, 0505c0fb, 614a8cef) is refused by the engine with save_npc_only, each piece alone and all together, even with her look active. The same refusal hit the look's outfit part in 0.2.3 (save_npc_only ba454b18). 'looks closet' can list them, but the player's worn record will not accept them; only garments that also exist as player items can be worn. Since Save Garage 1.63.1 'looks dress --force' writes them into the worn record anyway, and 1.64.0 '--wear' marks owned ones worn so they load on; look pieces (an NPC's head, hair, skin) are declined. Not console-tested: whether the game draws an NPC-only piece on the player body is a console limit.",
   "On console, load a playermodel-swapped save manually from Load Game (a plain Continue/auto-resume can load the unswapped character state).",
   "Use 'gta6forge looks dress' (npcDress) to dress an active NPC look without stripping its head/skin look pieces.",
-  "Before any charLooks swap, gta6forge automatically saves a restore backup under workspace/look-backups/ so 'looks restore' can put the exact original look back."
+  "Before a charLooks swap gta6forge keeps the character's own look under workspace/look-backups/ (Save Garage hands that copy out, as /api/items charLooks 'own', only while the character wears their own look, so the first swap keeps it). 'looks restore' puts it back byte for byte; after restore_mismatch, 'looks restore --anyway' writes its face, hair and body over the records as they are now.",
+  "Auto-continue after a look swap can draw limbs and skin see-through until the render cache rebuilds; a manual Load Game rebuilds it (Save Garage GitHub #552).",
+  "Save Garage 1.64.0 experimental, not console-tested: 'looks apply --redraw' (Vicki only) also writes her hair colour and body into empty render slots (one PS5 report, GitHub #563: no visible change); 'looks reset-sliders' takes every body slider kit out."
  ],
  "physique_notes": [
   "35 body sliders (chest volume/height/lift, butt shape, hip height, thigh width, 14 muscle sliders, 12 weight sliders, 3 extra controls) can be applied alone or combined with an NPC look.",

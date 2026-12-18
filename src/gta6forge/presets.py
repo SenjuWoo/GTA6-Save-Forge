@@ -4,7 +4,7 @@ A preset is JSON:
   {"format": "gta6-outfit-preset", "version": 1, "id", "name", "author", "character": "lucia" | "jason", "note",
    "outfits": [{"name", "label": "<8 hex: the game's outfit name>", "flag": 0,
                 "kits": [["<garment id>", "<state id>"], ...], "pieces": {"<garment id>": "readable name"},
-                "acknowledgeState": true?}]}
+                "acknowledgeState": true?, "layered": true? (two pieces on one spot: install sends allowSlotClash)}]}
 """
 import base64
 import json

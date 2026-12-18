@@ -64,7 +64,7 @@ def piece_names(o, items=None):
 
 
 # ------------------------------------------------------------------ plan one save
-def plan_save(c, outs, lim, who='lucia'):
+def plan_save(c, outs, lim, who='lucia', layer=False, allow_untested=False):
     """-> (edit or None, notes, used): outfitEditor edit putting outfits into character's listed slots in order."""
     who = (who or 'lucia').lower()
     order_key = 'jason_display_order' if who == 'jason' else 'lucia_display_order'
@@ -95,7 +95,13 @@ def plan_save(c, outs, lim, who='lucia'):
     if not edit:
         return None, notes + ['already has this set'], used
     ack = any(used[k].get('acknowledgeState') for k in edit)
-    return {who: {'slots': edit, 'acknowledgeUnverified': ack}}, notes, used
+    entry = {'slots': edit, 'acknowledgeUnverified': ack}
+    if allow_untested:
+        entry['allowUntested'] = True                 # 1.51.0: a piece with no known way of wearing goes on in a guess
+    out = {who: entry}
+    if layer or any(used[k].get('layered') for k in edit):
+        out['allowSlotClash'] = True                  # 1.64.0: two pieces may share one spot (fishnets under a thong)
+    return out, notes, used
 
 
 def check_and_trim(e, file, edit, used, notes, who='lucia'):
@@ -108,7 +114,10 @@ def check_and_trim(e, file, edit, used, notes, who='lucia'):
         bad = r.get('detail')
         hit = [sl for sl, v in edit[who]['slots'].items() if bad and any(k[0] == bad for k in v['kits'])]
         if not hit:
-            raise Stop(f'Save Garage refused the edit: {r["refused"]} {r.get("field") or ""} {bad or ""}'.strip(), code=r['refused'])
+            fix = ('Two pieces share one spot: add --layer (experimental, Save Garage 1.64.0) to keep both, or take one out.'
+                   if r['refused'] == 'slot_clash' else '')
+            raise Stop(f'Save Garage refused the edit: {r["refused"]} {r.get("field") or ""} {bad or ""}'.strip(),
+                       fix=fix, code=r['refused'])
         for sl in hit:
             notes.append(f'left out "{used[sl].get("name")}": Save Garage refused {bad} ({r["refused"]})')
             del edit[who]['slots'][sl]
@@ -177,7 +186,11 @@ def _install_once(a, outs, lim, results, confirm, who='lucia'):
                 continue
             if name == newest:
                 catalog.save_snapshot(catalog.snapshot(c, name, who=who), who=who)
-            edit, notes, used = plan_save(c, outs, lim, who=who)
+            edit, notes, used = plan_save(c, outs, lim, who=who, layer=bool(getattr(a, 'layer', False)),
+                                          allow_untested=bool(getattr(a, 'allow_untested', False)))
+            if edit and edit.get('allowSlotClash'):
+                sg.needs('1.64.0', 'Two pieces on one spot (--layer)')
+                notes.append('two pieces share one spot (experimental): the game may hide that outfit on a console')
             if edit:
                 edit = check_and_trim(e, file, edit, used, notes, who=who)
             if not edit:
@@ -370,7 +383,7 @@ def cmd_make(a):
     used = {o.get('label') for o in tp['outfits']}
     ids = [x for x in (a.ids or '').replace(' ', '').split(',') if x] or None
     variants = max(1, int(getattr(a, 'variants', 1) or 1))
-    r = maker.make(a.text or '', items, ward, ids=ids, name=a.name, used_labels=used,
+    r = maker.make(a.text or '', items, ward, ids=ids, name=a.name, used_labels=used, layer=bool(getattr(a, 'layer', False)),
                    avoid=[w.lower() for w in (st.get('avoid') or []) + (a.avoid.split(',') if a.avoid else [])],
                    under=a.under, who=who, variants=variants)
     o = r['outfit']

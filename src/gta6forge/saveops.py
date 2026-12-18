@@ -29,8 +29,8 @@ CATEGORIES = [
     {
         'id': 'playermodels',
         'title': 'Playermodels, NPC Swaps & Body Sliders',
-        'summary': 'Swap Lucia or Jason into any NPC look in the live Save Garage catalogue (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist/Dancer NPCs), tune the body sliders, dress NPCs (npcDress), or apply raw mmChar kit glitches & PlayerPed swaps.',
-        'commands': ['looks list', 'looks sliders', 'looks apply', 'looks restore', 'looks dress', 'looks glitch', 'looks glitch-catalog'],
+        'summary': 'Swap Lucia or Jason into any NPC look in the live Save Garage catalogue (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist/Dancer NPCs), head swaps with matching skin, tune or reset the body sliders, dress NPCs (npcDress, forced NPC-only pieces), or apply raw mmChar kit glitches & PlayerPed swaps.',
+        'commands': ['looks list', 'looks sliders', 'looks apply', 'looks headswap', 'looks reset-sliders', 'looks restore', 'looks closet', 'looks dress', 'looks glitch', 'looks glitch-catalog'],
         'evidence': 'experimental-confirmed (charLooks Mandy/Vicki/Sexyy Red/Valentina/Niko/Nicole/Andrea/Dre\'Quan); experimental-untested (other NPCs, npcDress, mmChar)',
     },
     {
@@ -352,7 +352,7 @@ def _summarize_inspection(d):
                 out['money'] = money_s
     if 'charlooks' in d:
         chars = (d['charlooks'] or {}).get('characters') or {}
-        out['playermodels'] = ', '.join(f'{w}={v.get("presetName") or v.get("name") or ("custom" if v.get("looks") else "own")}'
+        out['playermodels'] = ', '.join(f'{w}={v.get("now") or v.get("presetName") or v.get("name") or "own"}'
                                         for w, v in chars.items() if isinstance(v, dict)) or 'default'
     if 'glitches' in d:
         g = d['glitches'] or {}
@@ -378,18 +378,37 @@ def _summarize_inspection(d):
 
 # ------------------------------------------------------------------ 3. looks (playermodels, sliders, npcDress, mmChar)
 def _looks_backup_hook(who):
+    """Keep the character's own look before a look edit, the copy Save Garage's "Put back" writes byte for byte.
+
+    Save Garage gives that copy ('own' in /api/items' charLooks) only while the character wears their own look, so the
+    first swap keeps it and later swaps leave the kept one alone.
+    """
     def hook(e, file, save_name):
         try:
-            now = e.get('/api/charlooks/now?file=' + urllib.parse.quote(file)) or {}
-            ch = (now.get('characters') or {}).get(who) or {}
-            own = ch.get('restore') or ch.get('own')
+            got = e.get('/api/items?file=' + urllib.parse.quote(file)) or {}
+            ch = ((got.get('charLooks') or {}).get('characters') or {}).get(who) or {}
+            own = ch.get('own')
             if own:
                 p = looks.save_look_backup(save_name, who, own)
                 if p:
                     say(f'  Saved look restore backup -> {p.name}')
-        except Exception:
-            pass
+            elif ch.get('now') not in (None, 'own'):
+                say(f'  {who.title()} wears the "{ch.get("now")}" look already: the look kept before the first swap stays the restore copy')
+        except Exception as x:
+            say(f'  Look backup skipped ({type(x).__name__}); "looks restore" can still write the look the game gives.')
     return hook
+
+
+# looks a console showed working: Save Garage's own confirmed list plus this forge's tests (docs/FINDINGS.md)
+FORGE_CONFIRMED_LOOKS = {'mandy', 'vicki', 'tal_sr', 'valentina', 'hitman', 'nicole', 'andrea', 'drequan'}
+
+
+def look_evidence(preset, info=None):
+    if not preset:
+        return 'experimental-untested'
+    if str(preset).lower() in FORGE_CONFIRMED_LOOKS or (info or {}).get('confirmed'):
+        return 'experimental-confirmed'
+    return 'experimental-untested'
 
 
 def cmd_looks(a):
@@ -414,32 +433,91 @@ def cmd_looks(a):
             sl = [dict({k: v for k, v in s.items() if k != 'options'}, steps=len(s.get('options') or [])) for s in sl]
         return {'ok': True, 'count': len(sl), 'sliders': sl, 'lines': lines}
 
+    if act == 'headswap':
+        # a head swap is "looks apply" with the head parts and the skin choice made for the character
+        who = (a.who or 'lucia').lower()
+        looks.check_look(a.preset)
+        info = looks.look_info(a.preset, who)
+        parts, own_skin, skin_note = looks.headswap_parts(info, a.skin)
+        if own_skin:
+            sg.needs('1.63.0', 'Keeping the own skin on a confirmed look (--skin own)')
+        a.parts, a.own_skin, a.looks_cmd = ','.join(parts), own_skin, 'apply'
+        a.redraw = getattr(a, 'redraw', False)
+        a.add_pieces = False
+        a.note = f'Head swap ({a.skin} skin): {skin_note}'
+        res = cmd_looks(a)
+        res['headswap'] = {'parts': parts, 'skin': a.skin, 'ownSkin': own_skin}
+        return res
+
+    if act == 'reset-sliders':
+        who = (a.who or 'lucia').lower()
+        sg.needs('1.64.0', 'Resetting the body sliders')
+        return apply_patch(
+            looks.build_reset_sliders_edit(who), file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves,
+            dry_run=a.dry_run, yes=a.yes, wait=a.wait, category='playermodels',
+            summary=[f'Reset {who.title()} body sliders to the plain build (skin, build and look stay)'],
+            evidence='experimental-untested',
+            expect=['Every body slider kit comes out; the character loads with the game\'s plain body shape.',
+                    'RELOAD the save to see it: Load Game on the edited slot.'],
+            pre_hook=_looks_backup_hook(who),
+            backup_note=f'Own look kept in workspace/look-backups/{who}-latest.json before the first swap; undo with: gta6forge looks restore --who {who}',
+        )
+
     if act == 'apply':
         who = (a.who or 'lucia').lower()
         parts = [p.strip() for p in a.parts.split(',') if p.strip()] if getattr(a, 'parts', None) else None
         if parts and 'all' in parts:
             parts = list(looks.PARTS)
+        redraw, add_pieces = bool(getattr(a, 'redraw', False)), bool(getattr(a, 'add_pieces', False))
         sliders, sl_sum = looks.parse_sliders((looks.body_preset(a.body, getattr(a, 'body_scale', 1.0), getattr(a, 'fat', None)) if getattr(a, 'body', None) else []) + (a.slider or []))
-        edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders)
+        edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders,
+                                          redraw=redraw, add_pieces=add_pieces)
         unchecked = looks.check_look(a.preset)      # an unknown id stops here, so a typo never passes a dry run
+        info = looks.look_info(a.preset, who) if a.preset else None
+        if a.own_skin and info is not None and not info.get('ownSkin'):
+            raise Stop(f'Look "{a.preset}" brings no other skin, so there is nothing for --own-skin to keep out.',
+                       fix='Drop --own-skin: the head already goes on the character\'s own skin.', code='bad_args')
+        if redraw:
+            sg.needs('1.64.0', 'The render redraw (--redraw)')
+            if info is not None and not info.get('redraw'):
+                raise Stop(f'Save Garage offers the render redraw on the Vicki look only, not "{a.preset}".',
+                           fix='Drop --redraw.', code='bad_args')
+        if add_pieces:
+            sg.needs('1.62.0', 'A recipe look\'s other pieces (--add-pieces)')
+            if info is not None and not info.get('addPieces'):
+                raise Stop(f'Look "{a.preset}" has no recipe pieces to add (Niko Bellic on Jason has).',
+                           fix='Drop --add-pieces.', code='bad_args')
         changes = []
         if getattr(a, 'body', None):
             fat_note = f', fat level {a.fat} -> {looks.fat_offset(a.fat):+g} mass' if getattr(a, 'fat', None) is not None else ''
             changes.append(f'Body shape "{a.body}" at {getattr(a, "body_scale", 1.0):.2g} scale{fat_note} ({len(sl_sum)} sliders)')
         if a.preset:
             changes.append(f'Swap {who.title()} look -> preset "{a.preset}" (parts: {", ".join(parts or looks.PARTS_DEFAULT)})')
+            if a.own_skin:
+                changes.append('Keep the character\'s own skin under the look (ownSkin)')
+            if redraw:
+                changes.append('Also write the look\'s hair colour and body into empty render-cache slots (redraw)')
+            if add_pieces:
+                changes.append('Add the recipe look\'s other pieces (addPieces)')
         if sl_sum:
             changes.append('Body sliders: ' + ', '.join(f'{x["slug"]}={x["value"]}' for x in sl_sum))
-        ev = 'experimental-confirmed' if a.preset in ('mandy', 'vicki', 'tal_sr', 'valentina', 'hitman', 'nicole', 'andrea', 'drequan') else 'experimental-untested'
-        expect = [
-            'Community Mandy/Vicki/Sexyy Red/Valentina/Niko/Nicole/Andrea/Dre\'Quan looks keep PlayerPed intact and work on PS5/Xbox.',
-            'RELOAD the save to see the look: Load Game, or quit and reload. Auto-continue keeps the previous appearance.',
+        ev = look_evidence(a.preset, info)
+        if redraw or (a.own_skin and ev == 'experimental-confirmed'):
+            ev = 'experimental-untested'           # the opt-ins themselves have no console confirmation yet
+        expect = ([a.note] if getattr(a, 'note', None) else []) + [
+            'Confirmed looks (Mandy, Vicki, Sexyy Red, Valentina, Niko, Nicole, Andrea, Dre\'Quan) keep PlayerPed intact and load on PS5/Xbox.',
+            'RELOAD the save to see the look: Load Game, or quit and reload. Auto-continue keeps the previous appearance and can draw limbs see-through until a manual load.',
             'Use "gta6forge looks dress" to wear clothes over an active NPC look without stripping look pieces.',
         ]
+        if a.preset and parts and 'face' in parts and 'body' not in parts and not a.own_skin and info is not None and info.get('ownSkin'):
+            expect.append('Head without body: this look brings its own skin, so the head can be lighter or darker than the body. '
+                          'Add "body" to --parts (proven fix) or use --own-skin, or run "looks headswap".')
         if a.preset and 'outfit' in (parts or looks.PARTS_DEFAULT):
             expect.append('The look\'s own outfit can leave saved-outfit slots unwearable; drop "outfit" from --parts to keep the character\'s clothes.')
         if a.preset and (str(a.preset).startswith('ped_') or ev == 'experimental-untested'):
             expect.append('Generated look: choosing a saved outfit in game can put the character\'s own head back. Change single clothing pieces, or use "looks dress".')
+        if redraw:
+            expect.append('The redraw fills empty render slots only and may do nothing on some consoles (one PS5 report: no change).')
         if unchecked:
             expect.append(unchecked)
         clean = bool(getattr(a, 'clean', False)) and a.preset and a.preset != 'own'
@@ -450,7 +528,7 @@ def cmd_looks(a):
             wait=a.wait, category='playermodels', summary=changes, evidence=ev, expect=expect,
             pre_hook=_looks_backup_hook(who),
             pre_patch={'charLooks': {'experimental': True, who: {'preset': 'own'}}} if clean else None,
-            backup_note=f'Look snapshot auto-saved to workspace/look-backups/{who}-latest.json before write; undo with: gta6forge looks restore --who {who}',
+            backup_note=f'Own look kept in workspace/look-backups/{who}-latest.json before the first swap; undo with: gta6forge looks restore --who {who}',
         )
         if sl_sum:
             res['sliders'] = sl_sum
@@ -458,13 +536,21 @@ def cmd_looks(a):
 
     if act == 'restore':
         who = (a.who or 'lucia').lower()
+        anyway = bool(getattr(a, 'anyway', False))
+        if anyway:
+            sg.needs('1.61.0', 'Putting a look back anyway (--anyway)')
         backup, bpath = looks.load_look_backup(who, getattr(a, 'backup', None))
-        edit = looks.build_restore_edit(who, backup)
-        changes = [f'Restore {who.title()} original look' + (f' from {bpath.name}' if bpath else ' (preset=own)')]
+        edit = looks.build_restore_edit(who, backup, anyway=anyway)
+        changes = [f'Restore {who.title()} original look' + (f' from {bpath.name}' if bpath else ' (preset=own)')
+                   + (' anyway: its own face, hair and body over the records as they are now' if anyway else '')]
+        expect = ['Restores look records and worn cache back to the character\'s own look.']
+        if backup and not anyway:
+            expect.append('If Save Garage refuses with restore_mismatch (the game rewrote the look since the copy), '
+                          'run again with --anyway.')
         return apply_patch(
             edit, file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes,
             wait=a.wait, category='playermodels', summary=changes, evidence='experimental-confirmed',
-            expect=['Restores look records and worn cache back to the character\'s own look.'],
+            expect=expect,
         )
 
     if act == 'closet':
@@ -478,6 +564,7 @@ def cmd_looks(a):
             lines.append('Wear them on the swapped character (works when the look hides them from the wardrobe):')
             lines.append(f'  gta6forge looks dress --who {who} --preset {a.preset} --cloud --saves <slot> --yes')
             lines.append(f'  # or a subset: --ids {ids}')
+            lines.append('  # NPC-only pieces: add --force (and --wear to load them on); they may not render')
         return {'ok': True, 'preset': a.preset, 'who': who, 'part': a.part, 'items': items,
                 'dressIds': ids, 'lines': lines}
 
@@ -486,6 +573,9 @@ def cmd_looks(a):
         kits = []
         preset = getattr(a, 'preset', None)
         ids = a.ids
+        force, wear = bool(getattr(a, 'force', False)), bool(getattr(a, 'wear', False))
+        if force or wear:
+            sg.needs('1.64.0' if wear else '1.63.1', 'Forcing NPC-only pieces' + (' on load (--wear)' if wear else ' (--force)'))
         if preset and not ids:
             ids = ','.join(f"{x['id']}:{x['state']}" for x in looks.closet(preset, who=who, part='outfit'))
         if not ids:
@@ -499,13 +589,17 @@ def cmd_looks(a):
                 kits.append([gid.strip().lower(), st.strip().lower()])
             else:
                 kits.append([tok.lower(), '44e21c90'])
-        edit = looks.build_npcdress_edit(who, kits)
+        edit = looks.build_npcdress_edit(who, kits, force=force, wear=wear)
+        changes = [f'Dress {who.title()} NPC look in {len(kits)} piece(s): ' + ', '.join(k[0] for k in kits)]
+        expect = ['Writes worn clothes onto the active NPC look while keeping its head/face/body pieces.']
+        if force or wear:
+            changes.append('Force NPC-only / other-body pieces into the worn record'
+                           + (' and mark owned ones worn so they load on' if wear else ''))
+            expect += ['Forced pieces are not made for the player body: the game may not draw them.',
+                       'Look pieces (an NPC\'s head, hair or skin) are left off and named in Save Garage\'s log; the rest goes on.']
         return apply_patch(
             edit, file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes,
-            wait=a.wait, category='playermodels',
-            summary=[f'Dress {who.title()} NPC look in {len(kits)} piece(s): ' + ', '.join(k[0] for k in kits)],
-            evidence='experimental-untested',
-            expect=['Writes worn clothes onto the active NPC look while keeping its head/face/body pieces.'],
+            wait=a.wait, category='playermodels', summary=changes, evidence='experimental-untested', expect=expect,
         )
 
     if act == 'glitch-catalog':

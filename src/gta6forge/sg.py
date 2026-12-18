@@ -54,6 +54,28 @@ def version(home):
         return None
 
 
+def vtuple(v):
+    """'1.64.0' -> (1, 64, 0); anything unreadable -> ()."""
+    try:
+        return tuple(int(x) for x in re.findall(r'\d+', str(v or ''))[:3])
+    except ValueError:
+        return ()
+
+
+def needs(minimum, what):
+    """Stop when the installed Save Garage is older than `minimum` for `what` (an option it added in that version).
+
+    No Save Garage, or a version that can't be read, passes: the engine itself refuses what it doesn't know, and an
+    offline dry run keeps working.
+    """
+    home = find_home(required=False)
+    have = version(home) if home else None
+    if have and vtuple(have) and vtuple(have) < vtuple(minimum):
+        raise Stop(f'{what} needs Save Garage {minimum} or newer (installed: {have}).',
+                   fix='Start the Save Garage app once: 1.31.0 and later update themselves. Then run this again.',
+                   code='save_garage_too_old')
+
+
 def app_running():
     """Whether the Save Garage desktop app is open (it shares the saves folder, so the forge waits for it to close)."""
     try:

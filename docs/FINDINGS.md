@@ -61,7 +61,8 @@ A look is four separate sets of kits:
 Consequences proven in game:
 
 - **`face,hair` alone leaves the character's own body skin.** With Vicki's head that produced a light head on the
-  darker body — the "mismatched skin" report. Including `body` fixed it.
+  darker body — the "mismatched skin" report. Including `body` fixed it. `looks headswap` (0.10.0) is that fix as one
+  command: face, hair and the look's body skin.
 - **`faceOnly` looks** (Andrea and a handful of others) have the player's own skin in the game's data, so their head
   sits on the body with no seam and no tone change.
 - Generated `ped_*` looks carry **no body kits at all** and their outfit pieces are NPC-only, so they only ever swap a
@@ -70,6 +71,17 @@ Consequences proven in game:
   outfits reset it. `looks dress` exists for wearing clothes over a look without that reset.
 - The look's own outfit can hang the wardrobe, which is why `looks apply` defaults to `face, hair, body`.
 - Reload required: use **Load Game**; Continue/auto-resume can keep the previous appearance.
+
+### Not yet console-tested (Save Garage 1.63.0–1.64.0)
+
+Written by the real Save Garage 1.64.0 engine to a copy of a story save and read back (look and slider kits as
+expected); nothing below has been loaded in game yet.
+
+- `looks headswap --skin own`: face and hair with `ownSkin`, the character's own skin under the look's head.
+- `looks apply --redraw` (Vicki): fills empty render slots with her hair colour and body; a PS5 player saw no change.
+- `looks reset-sliders`: every slider kit out.
+- `looks dress --force --wear`: NPC-only pieces forced into the worn record.
+- `install --layer`: two pieces at one wardrobe slot; without it Save Garage refuses `slot_clash`.
 
 ## Community looks that work
 

@@ -155,7 +155,7 @@ def choose_label(text, labels, used=(), name=None):
     return pool[i]
 
 
-def _assemble(text, chosen, alts, warn, unmatched, items, ward, lim, name, used_labels, under, who, ids=None):
+def _assemble(text, chosen, alts, warn, unmatched, items, ward, lim, name, used_labels, under, who, ids=None, layered=False):
     by_id = {x['id']: x for x in items}
     low = (text or '').lower()
     words = set(words_of(low))
@@ -212,6 +212,8 @@ def _assemble(text, chosen, alts, warn, unmatched, items, ward, lim, name, used_
     outfit = {'name': (text or 'Custom outfit').strip()[:100], 'label': label, 'flag': 0, 'kits': kits, 'pieces': pieces}
     if not known_all:
         outfit['acknowledgeState'] = True
+    if layered:
+        outfit['layered'] = True      # two pieces on one spot: install sends Save Garage's allowSlotClash (1.64.0)
     base_info = {'full': bool(want_jason)} if who == 'jason' else {'top': bool(want_top), 'bottom': bool(want_bottom)}
     return {
         'character': who,
@@ -224,7 +226,8 @@ def _assemble(text, chosen, alts, warn, unmatched, items, ward, lim, name, used_
     }
 
 
-def make(text, items, ward=None, ids=None, name=None, used_labels=(), avoid=(), under=None, who='lucia', variants=1):
+def make(text, items, ward=None, ids=None, name=None, used_labels=(), avoid=(), under=None, who='lucia', variants=1,
+         layer=False):
     """-> {'character', 'outfit', 'labelName', 'pieces', 'warnings', 'alternatives', 'baseLayer', 'variants'?}"""
     who = (who or 'lucia').lower()
     lim = catalog.limits()
@@ -234,6 +237,7 @@ def make(text, items, ward=None, ids=None, name=None, used_labels=(), avoid=(), 
     jbase = (lim.get('base_layer_by_character') or {}).get('jason', {}).get('full') or {'id': '5de8bb60', 'state': '44e21c90'}
     chosen, alts, warn, unmatched = [], {}, [], []
     cand_lists = []
+    layered = False
     words = set(words_of(low))
     words |= {'hoodup'} if 'hood up' in low else set()
     words |= {'hooddown'} if 'hood down' in low else set()
@@ -259,14 +263,26 @@ def make(text, items, ward=None, ids=None, name=None, used_labels=(), avoid=(), 
                     unmatched.append(ph)
                 continue
             if x['slot'] and x['slot'] in slots:
-                warn.append(f'"{ph}" and "{slots[x["slot"]]}" use the same wardrobe slot; kept the first')
-                continue
+                if not layer:
+                    warn.append(f'"{ph}" and "{slots[x["slot"]]}" use the same wardrobe slot; kept the first '
+                                '(--layer keeps both)')
+                    continue
+                layered = True
+                warn.append(f'"{ph}" layered with "{slots[x["slot"]]}" on one spot (experimental: the game may hide '
+                            'the outfit on a console)')
             slots[x['slot']] = ph
             chosen.append(x)
             cand_lists.append([x] + more)
             alts[x['id']] = [{'id': a['id'], 'name': a['name']} for a in more]
 
-    primary = _assemble(text, chosen, alts, list(warn), unmatched, items, ward, lim, name, used_labels, under, who, ids=ids)
+    if ids and layer:
+        seen = {}
+        for x in chosen:
+            if x.get('slot') and x['slot'] in seen:
+                layered = True
+            seen[x.get('slot')] = x['id']
+    primary = _assemble(text, chosen, alts, list(warn), unmatched, items, ward, lim, name, used_labels, under, who, ids=ids,
+                        layered=layered)
     nvar = max(1, int(variants or 1))
     if nvar == 1 or ids or not cand_lists:
         return primary
@@ -288,7 +304,7 @@ def make(text, items, ward=None, ids=None, name=None, used_labels=(), avoid=(), 
             if len({c['id'] for c in alt_chosen}) != len(alt_chosen):
                 continue
             v = _assemble(f'{text} (var {len(out_vars) + 1})', alt_chosen, alts, [], unmatched, items, ward, lim,
-                          None, used_labels, under, who)
+                          None, used_labels, under, who, layered=layered)
             key = tuple(k[0] for k in v['outfit']['kits'])
             if key not in seen_kits:
                 seen_kits.add(key)

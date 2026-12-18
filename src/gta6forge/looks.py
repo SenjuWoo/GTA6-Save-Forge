@@ -86,9 +86,20 @@ def _classify_look(pid, name, model, is_gen, is_confirmed):
     return 'ambient'
 
 
+# bump when a catalogue entry gains fields, so an older cache file is read again from Save Garage
+CACHE_SCHEMA = 2
+
+
 def _looks_cache_path(version):
     ver = re.sub(r'[^0-9A-Za-z.]+', '_', str(version or 'unknown'))
-    return workspace() / 'cache' / f'charlooks-{ver}.json'
+    return workspace() / 'cache' / f'charlooks-v{CACHE_SCHEMA}-{ver}.json'
+
+
+def _engine_flag(fn, *args):
+    try:
+        return bool(fn(*args)) if fn else False
+    except Exception:
+        return False
 
 
 def _load_charlooks_from_sg_engine(home):
@@ -101,6 +112,9 @@ def _load_charlooks_from_sg_engine(home):
         cl = importlib.import_module('charlooks')
         raw = cl._presets()
         pc = getattr(cl, 'PLAYER_CONFIRMED', {}) or {}
+        own_skin_ok = getattr(cl, 'own_skin_strips', None)          # 1.60.0 / 1.63.0: 'ownSkin' is accepted
+        redraw = getattr(cl, 'REDRAW_ZONE1', {}) or {}              # 1.64.0: the experimental render redraw
+        recipe_pieces = getattr(cl, 'RECIPE_PIECES', {}) or {}      # 1.62.0: 'addPieces'
         out = []
         for (who, pid), p in raw.items():
             conf = bool(p.get('confirmed') or p.get('recipe') or pid in pc)
@@ -121,6 +135,11 @@ def _load_charlooks_from_sg_engine(home):
                 'hasOutfit': bool(p.get('outfit')),
                 'note': note,
                 'about': p.get('about') or '',
+                'ownSkin': _engine_flag(own_skin_ok, p),
+                'redraw': (who, pid) in redraw,
+                'addPieces': (who, pid) in recipe_pieces,
+                'faceOnly': bool(p.get('faceOnly')),
+                'platform': (pc_info or {}).get('platform') or '',
             })
         return out
     finally:
@@ -196,20 +215,40 @@ def look_ids():
     Uses the per-version cache, else reads Save Garage's engine data in-process; it never starts the engine, so an
     offline dry run keeps working.
     """
+    try:
+        items = _cached_items()
+    except Exception:
+        return None
+    if items is None:
+        return None
+    return {str(x.get('id') or '').lower() for x in items if x.get('id')} or None
+
+
+def _cached_items():
     home = sg.find_home(required=False)
     if not home:
         return None
+    ver = sg.version(home)
+    path = _looks_cache_path(ver)
+    if path.is_file():
+        return load_json(path).get('looks') or []
+    items = _load_charlooks_from_sg_engine(home)
+    write_json(path, {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'looks': items})
+    return items
+
+
+def look_info(preset, who='lucia'):
+    """The catalogue entry of a look for one character (what Save Garage allows with it: ownSkin, redraw, addPieces),
+    or None when the catalogue can't be read or has no such look for that character. Never starts the engine."""
+    key, who = str(preset or '').strip().lower(), (who or 'lucia').lower()
     try:
-        ver = sg.version(home)
-        path = _looks_cache_path(ver)
-        if path.is_file():
-            items = load_json(path).get('looks') or []
-        else:
-            items = _load_charlooks_from_sg_engine(home)
-            write_json(path, {'savegarage': ver, 'read': time.strftime('%Y-%m-%d %H:%M:%S'), 'looks': items})
+        items = _cached_items()
     except Exception:
         return None
-    return {str(x.get('id') or '').lower() for x in items if x.get('id')} or None
+    for x in items or []:
+        if str(x.get('id') or '').lower() == key and x.get('who') == who:
+            return x
+    return None
 
 
 def check_look(preset):
@@ -372,7 +411,7 @@ def backup_dir():
 
 
 def save_look_backup(save_name, who, own_data):
-    """Save the character's original look snapshot from /api/charlooks/now before swapping."""
+    """Keep the character's own look (/api/items charLooks 'own') before swapping; the newest is {who}-latest.json."""
     who = who.lower()
     if not own_data:
         return None
@@ -404,12 +443,26 @@ def load_look_backup(who, path=None):
     return restore, p
 
 
-def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=None):
+def _who(who):
     who = (who or 'lucia').lower()
     if who not in WHO:
         raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+    return who
+
+
+def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=None, redraw=False, add_pieces=False):
+    """A charLooks edit: a look (preset + parts, with Save Garage's opt-ins) and/or body sliders ('shape').
+
+    own_skin: 'ownSkin' (1.60.0; confirmed looks too since 1.63.0) keeps the character's own skin under the look's head.
+    redraw: 'redraw' (1.64.0, experimental, Vicki only today) also writes the look's hair colour and body into empty
+    render-cache slots. add_pieces: 'addPieces' (1.62.0, a recipe look such as Niko Bellic) adds the recipe's other pieces.
+    """
+    who = _who(who)
     if not preset and not sliders:
         raise Stop('Specify --preset <look_id> and/or --slider <slug=val>.', code='bad_args')
+    if (own_skin or redraw or add_pieces) and not preset:
+        raise Stop('--own-skin, --redraw and --add-pieces go with a look.',
+                   fix='Add --preset <look_id> (find one with "gta6forge looks list"), or drop those flags.', code='bad_args')
     entry = {}
     if preset:
         entry['preset'] = preset
@@ -421,17 +474,51 @@ def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=N
         entry['parts'] = chosen
         if own_skin:
             entry['ownSkin'] = True
+        if add_pieces:
+            entry['addPieces'] = True
+        if redraw:
+            entry['redraw'] = True
     if sliders:
         entry['shape'] = dict(sliders)
     return {'charLooks': {'experimental': True, who: entry}}
 
 
-def build_restore_edit(who, backup=None):
-    who = (who or 'lucia').lower()
-    if who not in WHO:
-        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+def build_reset_sliders_edit(who):
+    """Save Garage 1.64.0 'resetShape': every body slider back to the character's plain build (skin and look stay)."""
+    return {'charLooks': {'experimental': True, _who(who): {'resetShape': True}}}
+
+
+def headswap_parts(info, skin='look'):
+    """(parts, own_skin, note) for a head swap: the look's face and hair on the character's body.
+
+    skin 'look' adds the look's body skin so head and body match (the route proven on an Xbox: face,hair alone gave a
+    light head on a darker body). skin 'own' keeps the character's own skin under the look's head through Save Garage's
+    'ownSkin' (not tested on a console); a look that brings no other skin needs neither.
+    """
+    if skin not in ('look', 'own'):
+        raise Stop(f'--skin must be look or own (got {skin!r}).', code='bad_args')
+    if skin == 'look':
+        return ['face', 'hair', 'body'], False, 'Head and body skin both come from the look, so they match.'
+    if info is not None and not info.get('ownSkin'):
+        return ['face', 'hair'], False, ("This look brings no other skin, so the head already sits on the character's "
+                                         'own skin.')
+    return ['face', 'hair'], True, ("The look's skin kits are left out, so the head sits on the character's own skin. "
+                                    'Complexion and fine skin overlays live in the game model, so a small tone '
+                                    'difference can remain.')
+
+
+def build_restore_edit(who, backup=None, anyway=False):
+    """Put the character's own look back: the kept copy byte for byte, or with anyway (1.61.0) the copy's own face,
+    hair and body over records the game has rewritten since (restore_mismatch); without a copy, the game's own look."""
+    who = _who(who)
     if backup:
-        return {'charLooks': {'experimental': True, who: {'restore': backup}}}
+        restore = dict(backup)
+        if anyway:
+            restore['anyway'] = True
+        return {'charLooks': {'experimental': True, who: {'restore': restore}}}
+    if anyway:
+        raise Stop('--anyway needs a kept look copy (workspace/look-backups).',
+                   fix='Without one, "looks restore" already writes the look the game gives the character.', code='bad_args')
     return {'charLooks': {'experimental': True, who: {'preset': 'own'}}}
 
 
@@ -473,10 +560,12 @@ def closet(preset, who='lucia', part='outfit'):
             sys.path.remove(eng_dir)
 
 
-def build_npcdress_edit(who, kits):
-    who = (who or 'lucia').lower()
-    if who not in WHO:
-        raise Stop(f'Character must be lucia or jason (got {who!r}).', code='bad_args')
+def build_npcdress_edit(who, kits, force=False, wear=False):
+    """An npcDress edit. force (1.63.1) lets NPC-only and other-body pieces through as worn-record kits (they may not
+    render); wear (1.64.0) also writes the worn mark for a forced piece the character owns, so the game loads it on.
+    Look pieces (an NPC's head, hair, skin) are declined by Save Garage and named in its log; the rest still goes on."""
+    who = _who(who)
+    force = force or wear                       # wear loads a forced piece on: it implies force
     if not kits:
         raise Stop('Provide at least one garment id for npcDress.', code='bad_args')
     norm = []
@@ -485,7 +574,12 @@ def build_npcdress_edit(who, kits):
             norm.append([k.strip().lower(), '44e21c90'])
         else:
             norm.append([str(k[0]).strip().lower(), str(k[1]).strip().lower()])
-    return {'npcDress': {'experimental': True, who: {'kits': norm}}}
+    edit = {'experimental': True, who: {'kits': norm}}
+    if force:
+        edit['force'] = True
+    if wear:
+        edit['wear'] = True
+    return {'npcDress': edit}
 
 
 # ------------------------------------------------------------------ mmChar (raw look kits & PlayerPed swap)

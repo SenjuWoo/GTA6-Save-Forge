@@ -68,8 +68,11 @@ Save Garage supports two ways to change how Lucia or Jason looks:
      gta6forge looks apply --who lucia --preset mandy --slider chest-volume=0.6 --slider butt-shape=0.9 --dry-run
      gta6forge looks apply --who lucia --body thicc --cloud --saves "Child's Play" --yes
      ```
-   - Every swap automatically saves the character's original look snapshot to `workspace/look-backups/` so `gta6forge looks restore --who lucia` restores it cleanly.
-   - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`.
+   - **Head swap with matching skin:** `gta6forge looks headswap --who lucia --preset vicki` puts the look's face and hair on the character and brings the look's body skin too, so head and body match (the fix proven on an Xbox for the mismatched-skin head). `--skin own` instead keeps the character's own skin under the look's head (Save Garage's "Keep the character's own skin", offered on confirmed looks since 1.63.0; not console-tested yet).
+   - **Reset the body sliders** to the plain build: `gta6forge looks reset-sliders --who lucia` (Save Garage 1.64.0; skin and look stay).
+   - **Save Garage opt-ins:** `looks apply --redraw` (1.64.0, Vicki only: also writes her hair colour and body into empty render slots, experimental), `--add-pieces` (1.62.0, Niko Bellic's other recipe pieces on Jason).
+   - Before the first swap the character's own look is kept in `workspace/look-backups/` (Save Garage only hands it out while the character wears their own look), so `gta6forge looks restore --who lucia` puts it back byte for byte. If the game rewrote the look since (`restore_mismatch`), `looks restore --anyway` writes the kept face, hair and body over the records as they are now.
+   - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`. NPC-only pieces: add `--force` (Save Garage 1.63.1) and `--wear` to have them load on (1.64.0); both experimental, the game may not draw them on the player body.
    - **Resolve the slot first.** The game loads the newest manual save, so a new save made in game moves the target and later writes to the old slot look like nothing happened. `gta6forge saves` lists them; pass the newest slot plus its autosave. An autosave that already matches answers `no_change` and stops the batch — send the remaining slot on its own.
    - Tested order on Lucia, with salon hair and make-up: **Andrea > Mandy > Vicki**. Andrea is `faceOnly` (no skin seam), Mandy is a full face/hair/body swap, and Vicki needs `body` in the parts or the head/body tones disagree. Full write-up: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 2. **Character Glitches (`mmChar` — experimental):** Add or drop any raw look-kit hash (`looks glitch-catalog`) or swap the `PlayerPed` hash directly (`looks glitch --model cs_vicki`). Marked `experimental-untested` in every preview.
@@ -110,6 +113,8 @@ owned pieces and pieces the game keeps, renders a front and back 3D preview, and
 - **NSFW & costume search:** `gta6forge catalog --who lucia --nsfw` or `gta6forge outfits-builtin --group modded`.
 - **Variants:** `--variants 3` generates up to 3 distinct outfit variations on one preview sheet.
 - **Exact IDs:** `gta6forge make --ids 28d00594,b348c562,fa01d66f --save`.
+- **Two pieces on one spot:** `--layer` keeps both (a skirt over a sarong, a second pair of socks) instead of the first only; the outfit is marked layered and `install` sends Save Garage 1.64.0's experimental slot-clash relax with it (`install --layer` does it for any preset). Fishnet tights under one pair of briefs, bikini bottoms or a thong already go through without it. The game may hide a layered outfit on a console.
+- **Untested ways of wearing:** `install --allow-untested` lets a piece no save shows worn go on in Save Garage's best guess (experimental).
 
 ## Install the curated outfits
 
@@ -141,8 +146,9 @@ write-up in [`docs/FINDINGS.md`](docs/FINDINGS.md).
 - **Masks & helmets:** may come off from the wardrobe — put the outfit in a car trunk and equip from the trunk.
 - **Playermodels on console:** load the edited save manually from **Load Game** (not Continue).
 - **`mmChar` PlayerPed swaps are ignored by the game.** The hash is written (and stays in the cloud save) but the game loads the player's own model; use a `charLooks` look instead.
-- **NPC-only garments cannot be worn** (`save_npc_only`), even with the NPC's look active — `looks closet` lists them, the worn record refuses them.
-- **Face and body skin are separate kits:** `--parts face,hair` leaves the character's own body tone (mismatched head); include `body` for a matching skin. `faceOnly` looks (Andrea and a few others) use the player's own skin, so their head swaps cleanly.
+- **NPC-only garments in saved outfits are refused** (`save_npc_only`). Over an active NPC look, `looks dress --force` (Save Garage 1.63.1+) writes them into the worn record and `--wear` (1.64.0) marks owned ones worn; not console-tested, and the game may not draw a piece made for another body.
+- **Face and body skin are separate kits:** `--parts face,hair` leaves the character's own body tone (mismatched head); include `body` for a matching skin, which `looks headswap` does. `faceOnly` looks (Andrea and a few others) use the player's own skin, so their head swaps cleanly. Complexion and fine skin overlays live in the game model, not the save, so a small tone difference can remain on some looks.
+- **Auto-continue after a look swap** can draw limbs see-through until the render cache rebuilds: load the slot from **Load Game**.
 - **Photo mode / camera locks are not in the save:** a locked and an unlocked save had byte-identical `Camera`, `Photos`, `PhotosBitset` and `photoIds` sections.
 - **Body sliders are absolute, not additive**, and the game's fat scale (weight level 0–3) stacks on top: `--fat 0..3` shifts the four mass sliders by 0.2 per level away from the tuned level 2.
 
@@ -162,7 +168,7 @@ Install the skill for Claude Code and other agents with `Install.ps1`; see [skil
 | Category | Commands |
 |---|---|
 | **Outfits & Wardrobe** | `catalog`, `outfits-builtin`, `make`, `preview`, `presets`, `show`, `install`, `capture`, `share`, `file` |
-| **Playermodels & Sliders** | `looks list\|sliders\|apply\|restore\|dress\|glitch\|glitch-catalog` |
+| **Playermodels & Sliders** | `looks list\|sliders\|apply\|headswap\|reset-sliders\|restore\|closet\|dress\|glitch\|glitch-catalog` |
 | **Salon & Style** | `salon inspect\|barber\|story-hair\|tattoos\|nails` |
 | **Money, Weapons & Items** | `money inspect\|set`, `weapons inspect\|add\|gear`, `items search\|code\|add\|remove-clothing\|remove-cosmetics\|equip\|repair` |
 | **Garage & Vehicles** | `garage inspect\|mods\|partswap\|presets\|share\|import\|edit` |

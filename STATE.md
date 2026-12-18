@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.9.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.10.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
@@ -18,7 +18,30 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## NEXT ACTION
 
-None pending for the release. Open ideas are `PLAN.md` rows.
+0.10.0 (Save Garage 1.63.0-1.64.0 sync) needs only console tests from the user, in this order (newest slot plus its
+autosave, `gta6forge saves` first, Load Game after each send):
+1. `looks headswap --who lucia --preset vicki` (face,hair,body): expect no head/body seam.
+2. `looks headswap --who lucia --preset vicki --skin own`: Vicki's head on Lucia's own skin; note any tone step.
+3. `looks reset-sliders --who lucia`, then `looks apply --body thicc --fat 2` back.
+4. `make "<skirt>, <sarong>" --layer --save`, `install --preset my-outfits --layer`: does the game show the outfit?
+5. `looks dress --preset vicki --wear` over the Vicki look: do NPC-only pieces draw?
+Record pass/fail in `docs/FINDINGS.md` (move lines out of "Not yet console-tested") and `known-limits.json`.
+
+## 0.10.0 evidence (2026-12-18, Save Garage 1.64.0 installed)
+
+- Every new edit shape passed the engine's own validators in-process (`charlooks._choice`, `npcdress._norm`,
+  `outfiteditor._norm`).
+- On a copy of `SARC0015` (workspace/engine-check, gitignored) the real engine wrote and read back: `headswap vicki`
+  -> `now: vicki` (16 shape kits), `--skin own` -> `vicki` (13), `--redraw` -> `vicki` (render cache grew),
+  `reset-sliders` -> 0 shape kits, `dress --preset vicki --wear` -> still `andrea`, no error.
+- Own-look copy: `looks restore` on its own look, then `headswap`, kept `lucia-latest.json`; `looks restore` from it
+  gave a file byte-identical (sha256) to the pre-swap one. Test copies were removed from `workspace/look-backups`.
+- `install --dry-run --saves SARC0001` (read-only cloud download): a skirt+sarong outfit without `--layer` is refused
+  `slot_clash` by `/api/outfit-editor/check`; with the layered flag it passes. Fishnets + thong pass either way (the
+  engine's own 1.57.0 exception).
+- Online (2026-12-18): 1.64.0 is the latest Save Garage; no console confirmation of any 1.63-1.64 look option found.
+  Save Garage GitHub #552 (complexion overlays live in the model; auto-continue draws limbs see-through until Load
+  Game), #563 (one PS5: Vicki redraw showed no change), #533 (Xbox Nicole swap did nothing on 1.37.0, open).
 
 ## Now (2026-12-13)
 
@@ -26,7 +49,7 @@ None pending for the release. Open ideas are `PLAN.md` rows.
 - Lucia is parked on the **Andrea** look (`face,hair,body`) with the `thicc` sliders at fat 2 — the preferred resting state, written to `SARC0001` and `SARC0015`.
 - Look ranking after testing with salon hair/make-up: **1 Andrea, 2 Mandy, 3 Vicky** — recorded in `docs/FINDINGS.md`.
 - Lucia's own 11 saved-outfit slots were restored byte-identically after an install overwrote two of them (`e251a9c6`, `fd375f91`) — use `outfitEditor` with `allowUnwritten` + `acknowledgeUnverified` for that kind of restore; `restore --yes` only undoes the *last* send.
-- `mmChar` PlayerPed swaps are written correctly but ignored by the game on load (test 5 fail). NPC-only garments are refused (`save_npc_only`) — `looks closet` can list them, not wear them.
+- `mmChar` PlayerPed swaps are written correctly but ignored by the game on load (test 5 fail). NPC-only garments are refused (`save_npc_only`) by default; 0.10.0 adds `looks dress --force/--wear` (Save Garage 1.63.1/1.64.0), not console-tested.
 - Open: the user is picking a hairstyle (96 barber styles, `salon barber --style <id> --colour <id>`), returning with one.
 
 ## Open limits
@@ -39,8 +62,10 @@ None pending for the release. Open ideas are `PLAN.md` rows.
 
 ## Dead ends
 
-- `mmChar` PlayerPed swap (the game loads the player's own model) and wearing NPC-only garments (`save_npc_only`):
-  both proven on console, details in `docs/FINDINGS.md`.
+- `mmChar` PlayerPed swap (the game loads the player's own model): proven on console, details in `docs/FINDINGS.md`.
+- Wearing NPC-only garments without force (`save_npc_only`): proven on console. The forced route is untested.
+- Running `gta6forge.cmd` from git-bash with a quoted argument (`make "a, b"`) fails in cmd.exe (the path
+  with spaces is split at the quote); from bash use `PYTHONPATH=src python -m gta6forge ...`. PowerShell and cmd are fine.
 
 ## Commands
 

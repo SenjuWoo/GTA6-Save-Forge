@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0
+
+Synced with Save Garage 1.63.0-1.64.0. Every new option was written by the real 1.64.0 engine to a copy of a story save and read back; none has been loaded on a console yet, and each says so in its dry run.
+
+- **`looks headswap --preset <look>`:** a head swap with matching skin in one command. The default writes the look's face, hair and body skin, the fix for the light-head-on-darker-body seam that was proven on an Xbox. `--skin own` keeps the character's own skin under the look's head instead (Save Garage's `ownSkin`, offered on confirmed looks since 1.63.0). A look that brings no other skin (Andrea) never sends `ownSkin`.
+- **`looks reset-sliders`:** every body slider back to the plain build (1.64.0 `resetShape`); skin and look stay.
+- **`looks apply --redraw`** (1.64.0, Vicki only): also writes her hair colour and body into empty render slots. **`--add-pieces`** (1.62.0): Niko Bellic's other recipe pieces on Jason. A look that can't take an opt-in stops with `bad_args` before anything starts.
+- **`looks restore --anyway`** (1.61.0): after `restore_mismatch`, writes the kept copy's face, hair and body over the records as they are now.
+- **`looks dress --force` / `--wear`** (1.63.1 / 1.64.0): NPC-only and other-body pieces go into the worn record; `--wear` also marks owned ones worn so they load on. Look pieces are declined by Save Garage and named in its log.
+- **Two pieces on one spot:** `make --layer` keeps both pieces at one wardrobe slot (a skirt over a sarong) and marks the outfit layered; `install` then sends 1.64.0's `allowSlotClash`, and `install --layer` does it for any preset. Without it Save Garage refuses `slot_clash`, which now says to add `--layer`. `install --allow-untested` sets Save Garage's `allowUntested`.
+- **Fixed: the look backup before a swap was never written.** The pre-write hook read `/api/charlooks/now`, which has no copy of the own look, and skipped silently. It now reads `own` from `/api/items` (Save Garage hands it out only while the character wears their own look, so the first swap keeps it). On a save copy, `looks restore` from it gave back the pre-swap file byte for byte.
+- **Fixed: `inspect` always said `playermodels: own`.** It now reports the look each character wears (`lucia=vicki`).
+- An option an older Save Garage lacks stops with `code: save_garage_too_old` and a fix, before the engine starts.
+- The look catalogue cache records what Save Garage allows per look (`ownSkin`, `redraw`, `addPieces`) and is read again from Save Garage once (`charlooks-v2-<version>.json`). The new looks in 1.64.0 (Raina Koleva, Nate Bozer, Kordell, Francisco Delgado, the redneck and SWAT peds) and the SWAT and Vicki outfits come through the live catalogue.
+- `plan` sends "head swap", "face swap" and "skin mismatch" asks to `looks headswap`, and "reset body sliders" to `looks reset-sliders`.
+- Known limits: complexion and fine skin overlays live in the game model, so a small tone difference can remain on some looks; auto-continue after a swap can draw limbs see-through until a manual Load Game (Save Garage GitHub #552).
+
 ## 0.9.1
 
 - **The documented installer runs under Windows PowerShell 5.1 again.** In 0.9.0, `powershell -NoProfile -ExecutionPolicy Bypass -File Install.ps1` stopped with a Python `NameError` before changing anything: its base-interpreter probe passed `"_base_executable"` inside a single-quoted `python -c` argument, and Windows PowerShell 5.1 strips inner double quotes from native arguments. The probe is now written outer double, inner single, a failed probe falls back to the `python` on PATH with a message instead of stopping, and a failed `venv` step stops with its own error. `Install.ps1 -DryRun` now runs the probe too and prints the interpreter it would build from.

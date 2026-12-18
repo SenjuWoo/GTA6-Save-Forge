@@ -183,6 +183,20 @@ class Maker(Env):
         self.assertIn('b348c562', self.ids(r))
         self.assertTrue(any('ffffffff' in w for w in r['warnings']))
 
+    def test_layer_keeps_two_pieces_on_one_spot(self):
+        r = self.mk('black sarong, pleated mini skirt')
+        self.assertIn('b348c562', self.ids(r))
+        self.assertNotIn('6393b674', self.ids(r))
+        self.assertTrue(any('--layer' in w for w in r['warnings']))
+        self.assertNotIn('layered', r['outfit'])
+        r = self.mk('black sarong, pleated mini skirt', layer=True)
+        self.assertIn('b348c562', self.ids(r))
+        self.assertIn('6393b674', self.ids(r))
+        self.assertTrue(r['outfit']['layered'])
+        p = presets.new('t')
+        p['outfits'].append(r['outfit'])
+        presets.validate(p)
+
     def test_result_is_a_valid_preset_outfit(self):
         p = presets.new('t')
         p['outfits'].append(self.mk('black bandeau, black sarong, heels')['outfit'])
@@ -310,6 +324,65 @@ class LooksAndSaveOps(Env):
             saveops.apply_patch({'world': {'health': 'full'}})
         self.assertEqual(c.exception.code, 'no_target')
 
+    def test_look_backup_hook_keeps_the_own_look_from_items(self):
+        class E:
+            def __init__(self, ch):
+                self.ch, self.paths = ch, []
+
+            def get(self, path):
+                self.paths.append(path)
+                return {'charLooks': {'characters': {'lucia': self.ch}}}
+        own = {'records': {'3db5f65a': [['11223344', '44e21c90']]}, 'size': 99}
+        e = E({'now': 'own', 'own': own})
+        saveops._looks_backup_hook('lucia')(e, 'f1', 'SARC0001')
+        self.assertTrue(e.paths[0].startswith('/api/items?file='))   # Save Garage serves 'own' there, not /api/charlooks/now
+        kept, _ = looks.load_look_backup('lucia')
+        self.assertEqual(kept, own)
+        # a later swap (the character already wears a look) keeps the first copy
+        saveops._looks_backup_hook('lucia')(E({'now': 'vicki'}), 'f1', 'SARC0001')
+        self.assertEqual(looks.load_look_backup('lucia')[0], own)
+        self.assertEqual(saveops._summarize_inspection({'charlooks': {'characters': {'lucia': {'now': 'vicki'}}}})['playermodels'],
+                         'lucia=vicki')
+
+    def test_save_garage_164_builders(self):
+        e = looks.build_charlooks_edit('lucia', preset='vicki', parts=['face', 'hair'], own_skin=True, redraw=True)
+        self.assertEqual(e['charLooks']['lucia'], {'preset': 'vicki', 'parts': ['face', 'hair'], 'ownSkin': True,
+                                                   'redraw': True})
+        self.assertTrue(looks.build_charlooks_edit('jason', preset='hitman', add_pieces=True)['charLooks']['jason']['addPieces'])
+        with self.assertRaises(core.Stop):
+            looks.build_charlooks_edit('lucia', sliders={'e52a2d00': 'f944e496'}, redraw=True)
+        # resetShape goes alone (Save Garage refuses it next to anything else)
+        self.assertEqual(looks.build_reset_sliders_edit('jason'),
+                         {'charLooks': {'experimental': True, 'jason': {'resetShape': True}}})
+        r = looks.build_restore_edit('lucia', {'records': {'3db5f65a': []}}, anyway=True)['charLooks']['lucia']['restore']
+        self.assertIs(r['anyway'], True)
+        with self.assertRaises(core.Stop):
+            looks.build_restore_edit('lucia', None, anyway=True)
+        d = looks.build_npcdress_edit('lucia', ['28d00594'], wear=True)['npcDress']
+        self.assertIs(d['force'], True)                     # wear implies force
+        self.assertIs(d['wear'], True)
+        self.assertNotIn('force', looks.build_npcdress_edit('lucia', ['28d00594'])['npcDress'])
+
+    def test_headswap_skin_choice(self):
+        self.assertEqual(looks.headswap_parts({'ownSkin': True}, 'look'), (['face', 'hair', 'body'], False, mock.ANY))
+        self.assertEqual(looks.headswap_parts({'ownSkin': True}, 'own')[:2], (['face', 'hair'], True))
+        # a look with no other skin (faceOnly) never sends ownSkin, which Save Garage would refuse
+        self.assertEqual(looks.headswap_parts({'ownSkin': False}, 'own')[:2], (['face', 'hair'], False))
+        with self.assertRaises(core.Stop):
+            looks.headswap_parts(None, 'grey')
+
+    def test_needs_save_garage_version(self):
+        home = self._fake_sg_home()
+        (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        self.assertEqual(sg.vtuple('1.64.0'), (1, 64, 0))
+        sg.needs('1.62.0', 'x')
+        with self.assertRaises(core.Stop) as c:
+            sg.needs('1.64.0', 'The render redraw')
+        self.assertEqual(c.exception.code, 'save_garage_too_old')
+        os.environ['SAVEGARAGE_HOME'] = self.tmp.name + '/nope'
+        sg.needs('99.0.0', 'x')                             # no Save Garage: never a blocker for a dry run
+
 
 class Planning(Env):
     def lucia(self, worn='e251a9c6'):
@@ -371,6 +444,19 @@ class Planning(Env):
         out = commands.check_and_trim(E(), 'f', edit, used, notes)
         self.assertEqual(len(out['lucia']['slots']), 1)
         self.assertTrue(any('left out' in n for n in notes))
+
+    def test_layer_and_untested_flags_reach_the_edit(self):
+        p, _ = presets.load()
+        edit, _, _ = commands.plan_save(self.lucia(worn=None), [p['outfits'][0]], catalog.limits())
+        self.assertNotIn('allowSlotClash', edit)
+        self.assertNotIn('allowUntested', edit['lucia'])
+        edit, _, _ = commands.plan_save(self.lucia(worn=None), [p['outfits'][0]], catalog.limits(), layer=True,
+                                        allow_untested=True)
+        self.assertIs(edit['allowSlotClash'], True)           # top level, as Save Garage 1.64.0 reads it
+        self.assertIs(edit['lucia']['allowUntested'], True)   # per character
+        # an outfit the maker layered turns the relax on by itself
+        edit, _, _ = commands.plan_save(self.lucia(worn=None), [dict(p['outfits'][0], layered=True)], catalog.limits())
+        self.assertIs(edit['allowSlotClash'], True)
 
 
 class Cli(Env):
@@ -594,13 +680,65 @@ class AgentContract(Env):
         home = LooksAndSaveOps._fake_sg_home(self)
         (home / 'engine' / 'app.py').write_text("VERSION = '9.9.9'\n", 'utf-8')
         os.environ['SAVEGARAGE_HOME'] = str(home)
-        core.write_json(core.workspace() / 'cache' / 'charlooks-9.9.9.json',
+        self.assertIn(f'-v{looks.CACHE_SCHEMA}-', looks._looks_cache_path('9.9.9').name)  # new fields re-read old caches
+        core.write_json(looks._looks_cache_path('9.9.9'),
                         {'looks': [{'id': 'Andrea', 'who': 'lucia'}, {'id': 'hitman', 'who': 'jason'}]})
         self.assertEqual(looks.look_ids(), {'andrea', 'hitman'})
         self.assertIsNone(looks.check_look('hitman'))
         with self.assertRaises(core.Stop) as c:
             looks.check_look('hitmen')
         self.assertEqual(c.exception.code, 'unknown_look')
+
+    def test_headswap_and_164_options_dry_run(self):
+        home = LooksAndSaveOps._fake_sg_home(self)
+        (home / 'engine' / 'app.py').write_text("VERSION = '1.64.0'\n", 'utf-8')
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        core.write_json(looks._looks_cache_path('1.64.0'), {'looks': [
+            {'id': 'vicki', 'who': 'lucia', 'confirmed': True, 'ownSkin': True, 'redraw': True},
+            {'id': 'andrea', 'who': 'lucia', 'confirmed': True, 'ownSkin': False},
+            {'id': 'hitman', 'who': 'jason', 'confirmed': True, 'ownSkin': True, 'addPieces': True}]})
+
+        def edit(*args):
+            code, out, err = self.run_raw('looks', *args, '--dry-run', '--json')
+            self.assertEqual(code, 0, out + err)
+            d = json.loads(out)
+            return d, next(iter(v for k, v in d['whatYouGet']['edit']['charLooks'].items() if k != 'experimental'))
+
+        d, e = edit('headswap', '--preset', 'vicki')
+        self.assertEqual(e, {'preset': 'vicki', 'parts': ['face', 'hair', 'body']})
+        self.assertEqual(d['whatYouGet']['evidence'], 'experimental-confirmed')
+        self.assertTrue(d['whatYouGet']['expect'][0].startswith('Head swap (look skin)'))
+        _, e = edit('headswap', '--preset', 'vicki', '--skin', 'own')
+        self.assertEqual(e['parts'], ['face', 'hair'])
+        self.assertIs(e['ownSkin'], True)
+        _, e = edit('headswap', '--preset', 'andrea', '--skin', 'own')
+        self.assertNotIn('ownSkin', e)
+        _, e = edit('apply', '--who', 'jason', '--preset', 'hitman', '--add-pieces')
+        self.assertIs(e['addPieces'], True)
+        d, e = edit('reset-sliders')
+        self.assertEqual(e, {'resetShape': True})
+        # a head without the body on a look that brings its own skin says how to match it
+        d, _ = edit('apply', '--preset', 'vicki', '--parts', 'face,hair')
+        self.assertTrue(any('lighter or darker' in x for x in d['whatYouGet']['expect']))
+        for bad in (('apply', '--preset', 'andrea', '--own-skin'), ('apply', '--preset', 'andrea', '--redraw'),
+                    ('apply', '--preset', 'vicki', '--add-pieces')):
+            code, out, _ = self.run_raw('looks', *bad, '--dry-run', '--json')
+            self.assertEqual((code, json.loads(out)['code']), (2, 'bad_args'), bad)
+        code, out, _ = self.run_raw('looks', 'dress', '--ids', '28d00594', '--wear', '--dry-run', '--json')
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)['whatYouGet']['edit']['npcDress']['force'], True)
+        # an older Save Garage stops a 1.64.0 option with the fix, before anything starts
+        (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')
+        code, out, _ = self.run_raw('looks', 'reset-sliders', '--dry-run', '--json')
+        self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
+
+    def test_plan_routes_head_swap_asks(self):
+        for req in ('head swap lucia to vicki', 'fix the skin mismatch on my face swap', 'reset body sliders',
+                    'reset my body shape'):
+            code, out, _ = self.run_raw('plan', req, '--json')
+            d = json.loads(out)
+            self.assertEqual(d['command'], 'looks', req)
+        self.assertIn('looks headswap', json.loads(self.run_raw('plan', 'head swap lucia', '--json')[1])['example'])
 
     def test_plan_routes_look_and_body_asks_to_looks(self):
         for req, want in (('make lucia thicc', 'looks'), ('make lucia look like andrea with thicc body', 'looks'),
