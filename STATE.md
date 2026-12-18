@@ -6,6 +6,10 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
+- Published: v0.10.0 on `513381e` (2026-12-18). `ci` and `CodeQL` green on that SHA; Dependabot, code-scanning and
+  secret-scanning alerts 0. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets
+  match SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` installed it and `gta6forge doctor` is all OK (both
+  skill copies current). Tested against Save Garage 1.64.0 (installed).
 - Published: v0.9.1 on `85f0239` (2026-12-15). `ci` (6 legs; the Windows legs run `Install.ps1 -DryRun` under
   `powershell.exe` 5.1) and `CodeQL` green on that SHA (CodeQL 0 results); Dependabot, code-scanning and
   secret-scanning alerts empty. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded
