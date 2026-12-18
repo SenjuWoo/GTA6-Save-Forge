@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.10.0
-Commit: b8537a77e8c8
+Version: 0.10.1
+Commit: e4515f8c2edb
 Date: 2026-12-18
-Assessor: claude-opus-5-5, the 0.10.0 Save Garage 1.63-1.64 sync pass; an independent verifier pass (claude-sonnet-5-5) returned PASS with three nits, all fixed; console results remain the owner's (STATE.md)
+Assessor: claude-opus-5-5; 0.10.1 changes AGENTS.md and a test allowlist only, so the scores carry from the 0.10.0 Save Garage 1.63-1.64 sync pass; an independent verifier pass (claude-sonnet-5-5) returned PASS with three nits, all fixed; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
 Bar: Save Garage's own desktop app (manual per-tab editing with its checks and backups), and an agent CLI that a fresh model can drive from one small listing
 

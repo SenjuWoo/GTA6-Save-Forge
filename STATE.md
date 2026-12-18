@@ -6,6 +6,11 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
+- Published: v0.10.1 on `e4515f8` (2026-12-18): AGENTS.md learning-loop rule, no code change. `ci` (run
+  50405713593) and `CodeQL` (run 50405713395) green on that SHA; Dependabot, code-scanning and secret-scanning
+  alerts 0. Release run 50407378617 published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match
+  SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` exit 0 and `gta6forge doctor` is all OK (both skill
+  copies match the source). `tests/run_tests.py` 76 OK.
 - Published: v0.10.0 on `513381e` (2026-12-18). `ci` and `CodeQL` green on that SHA; Dependabot, code-scanning and
   secret-scanning alerts 0. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets
   match SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` installed it and `gta6forge doctor` is all OK (both
