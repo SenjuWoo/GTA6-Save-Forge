@@ -13,6 +13,7 @@ import importlib
 import re
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 from .core import Stop, load_json, say, workspace, write_json
@@ -592,8 +593,23 @@ def glitch_catalogue(refresh=False, e=None, kind=None, query='', limit=50):
     if path.is_file() and not refresh:
         data = load_json(path)
     else:
+        # The engine serves the catalogue only with an open save (?file=, else 404 no_slot), so open the newest local
+        # copy read-only, read, and close it again.
+        src = sg.newest_cloud_copy()
+        if not src or not src.is_file():
+            raise Stop('The mmChar kit catalogue needs a save open in Save Garage, and no local decrypted save was found.',
+                       fix='Run an install/capture once so Save Garage caches a copy, then run this again.',
+                       code='no_save_file')
+
         def fetch(eng):
-            return eng.get('/api/mymods/char?cat=1')
+            sel, file = sg.open_local(eng, src)
+            try:
+                return eng.get('/api/mymods/char?cat=1&file=' + urllib.parse.quote(file))
+            finally:
+                try:
+                    eng.post('/api/local-close', {'selectionId': sel})
+                except Stop:
+                    pass
         if e is not None:
             raw = fetch(e)
         else:

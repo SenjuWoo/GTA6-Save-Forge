@@ -6,7 +6,7 @@
       "id": "save-garage",
       "kind": "github-release",
       "source": "NotHGM/save-garage",
-      "tested": "1.64.0",
+      "tested": "1.65.0",
       "adopt": "QUALITY.md",
       "note": "Open-source desktop app the forge drives; the installed version shows in gta6forge doctor; tested statement in QUALITY.md, minimum 1.60.0 in src/gta6forge/sg.py. To test a new release before the installed app updates itself, point SAVEGARAGE_HOME at the app folder of its checksum-verified Windows zip and run doctor --live."
     },

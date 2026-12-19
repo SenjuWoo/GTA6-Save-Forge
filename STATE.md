@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.10.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.10.2 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
@@ -20,6 +20,17 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
   secret-scanning alerts empty. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded
   assets match SHA256SUMS. On this PC the documented installer (Windows PowerShell 5.1, `PSModulePath` cleared)
   exits 0 and `gta6forge doctor` is all OK with both skill copies matching the source. v0.9.0 stays published as it is.
+- Save Garage 1.65.0 (2026-12-18) checked for 0.10.2: with `SAVEGARAGE_HOME` on its checksum-verified Windows zip
+  (sha256 f26b1d59..., matches the release digest and SHA256SUMS.txt), `doctor --live` is all OK (5445 garments, 52
+  outfits, 7045 items, 35 sliders); `looks apply --preset andrea --dry-run` gives "would patch"; `looks list`,
+  `catalog`, `outfits-builtin`, `items search`, `teleport list`, `looks sliders` run; its API.md differs from 1.64.0
+  only in the version; `outfiteditor.py`, `npcdress.py` and `mmchar.py` are unchanged. On a copy of `SARC0015` the
+  1.65.0 engine wrote `looks apply --preset andrea`, `looks headswap --preset vicki` (both skins) and
+  `looks reset-sliders` byte-identical (sha256) to 1.64.0's output; read back `now: vicki`, `andrea`, `redneck17b`,
+  0 shape kits after reset. `looks glitch-catalog` stopped `no_slot` on both 1.64.0 and 1.65.0 (the engine needs an
+  open save); fixed in 0.10.2, then 8080 kits on both. New looks come through the live catalogue (redneck17b now a
+  full look, alien_npc15, mangrove_npc15, bella_npc15, pg_tattoo_artist). The installed app (1.64.0) updates itself
+  on its next start. Pin: `upstreams.json` tested 1.65.0.
 - Save Garage 1.64.0 (2026-12-17) checked without a forge change: with `SAVEGARAGE_HOME` on its checksum-verified
   Windows zip, `doctor --live` is all OK (5445 garments, 52 outfits, 7045 items, 35 sliders), `looks apply --preset
   andrea --dry-run` gives "would patch" and the listings run. Its API.md differs from 1.63.0 only in the version.

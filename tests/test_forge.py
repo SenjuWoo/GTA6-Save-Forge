@@ -371,6 +371,37 @@ class LooksAndSaveOps(Env):
         with self.assertRaises(core.Stop):
             looks.headswap_parts(None, 'grey')
 
+    def test_glitch_catalogue_opens_a_save_and_closes_it(self):
+        # Save Garage serves /api/mymods/char only for an open save (?file=, else 404 no_slot)
+        home = self._fake_sg_home()
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        save = Path(self.tmp.name) / 'SARC0015'
+        save.write_bytes(b'x')
+        calls = []
+
+        class Eng:
+            def post(self, path, body=None, **k):
+                calls.append(('post', path, body))
+                return {}
+
+            def get(self, path, **k):
+                calls.append(('get', path))
+                if 'file=' not in path:
+                    raise core.Stop('Save Garage refused /api/mymods/char?cat=1: no_slot', code='no_slot')
+                return {'catalogue': [{'id': 'aa', 'n': 'Rose tattoo', 'k': 'tattoo', 'c': 'lucia'},
+                                      {'id': 'bb', 'n': 'Bob', 'k': 'hair', 'c': 'lucia'}], 'models': ['m']}
+
+        with mock.patch.object(sg, 'newest_cloud_copy', lambda: save), \
+                mock.patch.object(sg, 'open_local', lambda e, p: ('sel1', 'SARC0015')):
+            r = looks.glitch_catalogue(refresh=True, e=Eng(), kind='tattoo')
+        self.assertEqual((r['total'], [x['id'] for x in r['kits']]), (2, ['aa']))
+        self.assertIn(('get', '/api/mymods/char?cat=1&file=SARC0015'), calls)
+        self.assertEqual(calls[-1], ('post', '/api/local-close', {'selectionId': 'sel1'}))
+        with mock.patch.object(sg, 'newest_cloud_copy', lambda: None):
+            with self.assertRaises(core.Stop) as c:
+                looks.glitch_catalogue(refresh=True, e=Eng())
+        self.assertEqual(c.exception.code, 'no_save_file')
+
     def test_needs_save_garage_version(self):
         home = self._fake_sg_home()
         (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')

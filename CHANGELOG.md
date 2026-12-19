@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2
+
+Checked against Save Garage 1.65.0. Its API reference changes only in the version, and on a copy of a story save the 1.65.0 engine writes `looks apply --preset andrea`, `looks headswap` (both skins) and `looks reset-sliders` byte for byte as 1.64.0 does. The new built-in looks (the redneck as a full look, Alien, Mangrove, Bella and the PG tattoo artist) come through the live look catalogue.
+
+- **Fixed: `looks glitch-catalog` stopped with `no_slot`.** Save Garage serves the mmChar kit catalogue only for an open save, so the command now opens the newest local save copy read-only, reads the catalogue and closes it again. Without a local copy it stops with `no_save_file` and a fix.
+
 ## 0.10.1
 
 - Agent docs: `AGENTS.md` has a learning-loop rule. An agent reads the local `lesson-inbox/` before working and closes each lesson on its merits, and hands anything another tool's owner should not have to rediscover to that owner with the AI bundle's `lesson.py drop`, not only defects. The release-zip test allows those two names, which never ship.
