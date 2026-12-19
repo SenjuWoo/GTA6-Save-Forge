@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.10.2
-Commit: e4515f8c2edb
+Commit: bd8c2d4fbc9a
 Date: 2026-12-18
 Assessor: claude-opus-5-5; 0.10.2 checks Save Garage 1.65.0 (doctor --live, listings, real engine writes byte-identical to 1.64.0 on a save copy) and fixes `looks glitch-catalog` (no_slot on both engines, 8080 kits after the fix); other scores carry from the 0.10.0 Save Garage 1.63-1.64 sync pass; an independent verifier pass (claude-sonnet-5-5) returned PASS with three nits, all fixed; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps

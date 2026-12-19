@@ -6,6 +6,11 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
+- Published: v0.10.2 on `bd8c2d4` (2026-12-18): Save Garage 1.65.0 checked (pin `tested` 1.65.0) and the
+  `looks glitch-catalog` no_slot fix. `ci` (run 50414938969) and `CodeQL` (run 50414938975) green on that SHA;
+  Dependabot, code-scanning and secret-scanning alerts 0. Release run 50415127394 published the zip, wheel, sdist and
+  SHA256SUMS; the downloaded assets match SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` finished and
+  `gta6forge doctor` is all OK on 0.10.2 (both skill copies match the source). `tests/run_tests.py` 77 OK.
 - Published: v0.10.1 on `e4515f8` (2026-12-18): AGENTS.md learning-loop rule, no code change. `ci` (run
   50405713593) and `CodeQL` (run 50405713395) green on that SHA; Dependabot, code-scanning and secret-scanning
   alerts 0. Release run 50407378617 published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match
