@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.11.0
-Commit: bd8c2d4fbc9a
+Commit: 1c832f5882f2
 Date: 2026-12-22
 Assessor: claude-opus-5-6; 0.11.0 checks Save Garage 1.67.0 (doctor --live, listings and dry runs on its own engine, new edits accepted by its validators); engine writes, byte-for-byte comparisons and the independent verifier pass carry from 0.10.x; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
