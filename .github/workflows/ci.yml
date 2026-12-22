@@ -5,12 +5,18 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
-        python: ['3.10', '3.13', '3.14']
+        # oldest and newest Python; Windows runs the installer and is what people use
+        include:
+          - {os: windows-latest, python: '3.14'}
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: ubuntu-latest, python: '3.14'}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

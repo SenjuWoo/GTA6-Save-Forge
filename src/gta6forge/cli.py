@@ -225,6 +225,8 @@ def build_parser():
                    help='the character\'s fat level (stats Body Shape weight, 0 lean .. 3 heavy): the shape\'s '
                         'mass sliders shift so a lean character still gets the bigger chest/butt '
                         '(presets are tuned at level 2)')
+    p.add_argument('--no-hand-mark', action='store_true',
+                   help='experimental (1.67.0, Mandy on Lucia): the look without the mark on the right hand')
     _add_target_flags(p)
 
     p = lsub.add_parser('headswap', help="an NPC's face and hair on the character's body, skin matched (no seam)")
@@ -239,6 +241,7 @@ def build_parser():
     p.add_argument('--body-scale', type=float, default=1.0, help='dial the body shape down, 0.1..1.0')
     p.add_argument('--fat', type=int, choices=[0, 1, 2, 3], default=None, help='the character\'s fat level (0..3)')
     p.add_argument('--redraw', action='store_true', help='experimental (Vicki only): render redraw of hair colour and body')
+    p.add_argument('--no-hand-mark', action='store_true', help='experimental (Mandy only): no mark on the right hand')
     _add_target_flags(p)
 
     p = lsub.add_parser('reset-sliders', help='every body slider back to the plain build (Save Garage 1.64.0)')
@@ -265,6 +268,17 @@ def build_parser():
                    help='experimental (1.63.1): let NPC-only / other-body pieces through (they may not render)')
     p.add_argument('--wear', action='store_true',
                    help='experimental (1.64.0): also load forced pieces on when the save opens (implies --force)')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.66.0)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--colour', help='id or name, e.g. blue')
+    _add_target_flags(p)
+
+    p = lsub.add_parser('npc-wear', help='wear NPC-only chains, pants and badges with their drawing data; without '
+                                         '--piece, list them (experimental, 1.66.0)')
+    p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
+    p.add_argument('--piece', help='ids or names, comma-separated, e.g. "roxy gold"')
     _add_target_flags(p)
 
     p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')
@@ -686,6 +700,10 @@ ROUTES = [
     # looks before salon/world: "make lucia thicc" or "look like andrea" is a look/body edit, never an outfit
     ('looks', ('head swap', 'headswap', 'face swap', 'swap head', 'swap face', 'skin mismatch', 'skin match',
                'mismatched skin', 'skin tone'), 'gta6forge looks headswap --who lucia --preset vicki --dry-run'),
+    ('looks', ('eye colour', 'eye color', 'blue eyes', 'green eyes', 'change eyes', 'her eyes', 'his eyes'),
+     'gta6forge looks eyes --who lucia'),
+    ('looks', ('npc chain', 'npc necklace', 'npc bracelet', 'npc clothes', 'npc piece', 'npc pants', 'chrome hearts',
+               'npc-only'), 'gta6forge looks npc-wear --who lucia'),
     ('looks', ('reset slider', 'reset body', 'reset my body', 'reset her body', 'reset his body', 'undo body',
                'plain body', 'default body', 'body back to normal'),
      'gta6forge looks reset-sliders --who lucia --dry-run'),

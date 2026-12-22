@@ -52,6 +52,9 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 - List a look's own clothes (NPC-only pieces included) and wear them:
   `gta6forge looks closet --preset vicki [--part outfit|body|face|hair]` / `gta6forge looks dress --who lucia --preset vicki [--ids id:state,...] [--file ... | --cloud]`
   - NPC-only garments are refused by default (`save_npc_only`). `dress --force` (1.63.1) writes them into the worn record anyway and `--wear` (1.64.0, implies `--force`) also marks owned ones worn so they load on; look pieces (an NPC's head, hair, skin) are declined and named in the log. Not console-tested: the game may not draw them.
+- Eye colour: `gta6forge looks eyes --who lucia|jason [--colour <id|name>]`; NPC-only chains, pants and badges with their drawing data: `gta6forge looks npc-wear --who lucia|jason [--piece "<id|name>,..."]`. Without a value they list what the installed Save Garage offers (1.66.0+). Prefer `npc-wear` over `dress --force` for a piece it lists: `--force` adds no drawing data. `npc-wear` goes on the active outfit only. Not console-tested here; blue eyes were seen on a PS5 by players.
+- `looks apply --preset mandy --no-hand-mark` (1.67.0): Mandy without the make-up decal that shows on the right hand.
+- `looks list --json` carries `coverage` per look (face/hair/body: `full|partial|none`). `hair: partial` is nearly always only the hair colour falling back to the character's own (Andrea, console-confirmed, has it): set the colour with `salon barber`. `hair: none` means the hairstyle's pieces have no drawing data.
 - Restore original look: `gta6forge looks restore --who lucia|jason [--anyway] [--file ... | --cloud]` — the kept copy goes back byte for byte; after `restore_mismatch` (the game rewrote the look since), `--anyway` writes its face, hair and body over the records as they are now.
 - Dress an active NPC look directly: `gta6forge looks dress --who lucia --ids <id1,id2:state> [--file ... | --cloud]`
 - Raw look-kit glitches & experimental `PlayerPed` swap (`mmChar`):
@@ -68,7 +71,7 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 
 ## Category 4: Money, Weapons & Items (`money`, `weapons`, `items`)
 
-- `gta6forge money inspect` / `gta6forge money set --who lucia|jason --kind cash|bank|savings|stash|pending --value <int|max> [--stacks] [--repair]`
+- `gta6forge money inspect` / `gta6forge money set --who lucia|jason --kind cash|bank|savings|stash|pending --value <int|max> [--stacks] [--repair]` (`stash` needs Save Garage 1.66.0: older engines moved cash waiting in the mailboxes)
 - `gta6forge weapons inspect` / `gta6forge weapons add --who lucia|jason [--guns all|ids] [--fix-variants] [--max-ammo] [--missing-ammo all] [--consumables all]` / `weapons gear --data '{...}'`
 - `gta6forge items search [words] [--kind ...] [--who ...]` / `items code <code>` / `items add` / `items remove-clothing` / `items remove-cosmetics` / `items equip` / `items repair`
 

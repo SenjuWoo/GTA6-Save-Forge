@@ -30,7 +30,7 @@ CATEGORIES = [
         'id': 'playermodels',
         'title': 'Playermodels, NPC Swaps & Body Sliders',
         'summary': 'Swap Lucia or Jason into any NPC look in the live Save Garage catalogue (Mandy, Vicki, Sexyy Red, Valentina, Niko Bellic, Nudist/Dancer NPCs), head swaps with matching skin, tune or reset the body sliders, dress NPCs (npcDress, forced NPC-only pieces), or apply raw mmChar kit glitches & PlayerPed swaps.',
-        'commands': ['looks list', 'looks sliders', 'looks apply', 'looks headswap', 'looks reset-sliders', 'looks restore', 'looks closet', 'looks dress', 'looks glitch', 'looks glitch-catalog'],
+        'commands': ['looks list', 'looks sliders', 'looks apply', 'looks headswap', 'looks reset-sliders', 'looks restore', 'looks closet', 'looks dress', 'looks eyes', 'looks npc-wear', 'looks glitch', 'looks glitch-catalog'],
         'evidence': 'experimental-confirmed (charLooks Mandy/Vicki/Sexyy Red/Valentina/Niko/Nicole/Andrea/Dre\'Quan); experimental-untested (other NPCs, npcDress, mmChar)',
     },
     {
@@ -418,7 +418,9 @@ def cmd_looks(a):
         lines = [f'{len(items)} character looks' + (f' ({a.who})' if a.who else '') + (f' [{a.category}]' if a.category else '')]
         for x in items:
             tag = 'CONFIRMED' if x['confirmed'] else x['category']
-            lines.append(f'  {x["id"]:<30} {x["who"]:<6} [{tag:<12}] {x["name"]}' + (f'  ({x["note"]})' if x.get('note') else ''))
+            undrawn = [u for u in looks.undrawn_parts(x, looks.PARTS_DEFAULT) if u != 'hair (partial)']  # most looks: colour only
+            lines.append(f'  {x["id"]:<30} {x["who"]:<6} [{tag:<12}] {x["name"]}' + (f'  ({x["note"]})' if x.get('note') else '')
+                         + (f'  [may not draw: {", ".join(undrawn)}]' if undrawn else ''))
         return {'ok': True, 'count': len(items), 'looks': items, 'lines': lines}
 
     if act == 'sliders':
@@ -469,9 +471,15 @@ def cmd_looks(a):
         if parts and 'all' in parts:
             parts = list(looks.PARTS)
         redraw, add_pieces = bool(getattr(a, 'redraw', False)), bool(getattr(a, 'add_pieces', False))
+        no_mark = bool(getattr(a, 'no_hand_mark', False))
+        if no_mark:
+            if (who, str(a.preset or '').lower()) != ('lucia', 'mandy') or (parts and 'face' not in parts):
+                raise Stop('--no-hand-mark goes with the Mandy look on Lucia, with its face part.',
+                           fix='Use: looks apply --who lucia --preset mandy --no-hand-mark', code='bad_args')
+            sg.needs('1.67.0', 'Mandy without the hand mark (--no-hand-mark)')
         sliders, sl_sum = looks.parse_sliders((looks.body_preset(a.body, getattr(a, 'body_scale', 1.0), getattr(a, 'fat', None)) if getattr(a, 'body', None) else []) + (a.slider or []))
         edit = looks.build_charlooks_edit(who, preset=a.preset, parts=parts, own_skin=a.own_skin, sliders=sliders,
-                                          redraw=redraw, add_pieces=add_pieces)
+                                          redraw=redraw, add_pieces=add_pieces, no_hand_mark=no_mark)
         unchecked = looks.check_look(a.preset)      # an unknown id stops here, so a typo never passes a dry run
         info = looks.look_info(a.preset, who) if a.preset else None
         if a.own_skin and info is not None and not info.get('ownSkin'):
@@ -497,12 +505,14 @@ def cmd_looks(a):
                 changes.append('Keep the character\'s own skin under the look (ownSkin)')
             if redraw:
                 changes.append('Also write the look\'s hair colour and body into empty render-cache slots (redraw)')
+            if no_mark:
+                changes.append('Leave out Mandy\'s two make-up decals, the mark on the right hand (omitMandyDecals)')
             if add_pieces:
                 changes.append('Add the recipe look\'s other pieces (addPieces)')
         if sl_sum:
             changes.append('Body sliders: ' + ', '.join(f'{x["slug"]}={x["value"]}' for x in sl_sum))
         ev = look_evidence(a.preset, info)
-        if redraw or (a.own_skin and ev == 'experimental-confirmed'):
+        if redraw or no_mark or (a.own_skin and ev == 'experimental-confirmed'):
             ev = 'experimental-untested'           # the opt-ins themselves have no console confirmation yet
         expect = ([a.note] if getattr(a, 'note', None) else []) + [
             'Confirmed looks (Mandy, Vicki, Sexyy Red, Valentina, Niko, Nicole, Andrea, Dre\'Quan) keep PlayerPed intact and load on PS5/Xbox.',
@@ -516,6 +526,10 @@ def cmd_looks(a):
             expect.append('The look\'s own outfit can leave saved-outfit slots unwearable; drop "outfit" from --parts to keep the character\'s clothes.')
         if a.preset and (str(a.preset).startswith('ped_') or ev == 'experimental-untested'):
             expect.append('Generated look: choosing a saved outfit in game can put the character\'s own head back. Change single clothing pieces, or use "looks dress".')
+        undrawn = looks.undrawn_parts(info, parts or looks.PARTS_DEFAULT)
+        if undrawn:
+            expect.append('Without drawing data the game can load the character\'s own for: ' + ', '.join(undrawn)
+                          + '. "hair (partial)" is the hair colour; set it with "salon barber".')
         if redraw:
             expect.append('The redraw fills empty render slots only and may do nothing on some consoles (one PS5 report: no change).')
         if unchecked:
@@ -552,6 +566,32 @@ def cmd_looks(a):
             wait=a.wait, category='playermodels', summary=changes, evidence='experimental-confirmed',
             expect=expect,
         )
+
+    if act in ('eyes', 'npc-wear'):
+        who = (a.who or 'lucia').lower()
+        eyes = act == 'eyes'
+        what, wanted = ('eye colour', a.colour) if eyes else ('piece', a.piece)
+        sg.needs('1.66.0', 'Changing the eye colour' if eyes else 'Wearing NPC pieces with their drawing data')
+        offer = looks.engine_offer(*(('eyecolour', 'EYE_COLOURS') if eyes else ('npcwear', 'PIECES')), who)
+        listing = f'gta6forge looks {act} --who {who}'
+        if not wanted:
+            use = f'{listing} {"--colour" if eyes else "--piece"} <id or name> --dry-run'
+            return {'ok': True, 'who': who, 'offer': offer, 'next': use,
+                    'lines': [f'{len(offer)} {what}(s) for {who.title()} (experimental)']
+                    + [f'  {x["id"]}  {x["label"]}' for x in offer] + ['', 'Use: ' + use]}
+        ids = looks.pick_offer(offer, wanted, what, listing)
+        if eyes and len(ids) != 1:
+            raise Stop('One eye colour at a time.', fix=listing, code='bad_args')
+        names = ', '.join(x['label'] for x in offer if x['id'] in ids)
+        return apply_patch(
+            looks.build_eyes_edit(who, ids[0]) if eyes else looks.build_npcwear_edit(who, ids),
+            file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes, wait=a.wait,
+            category='playermodels', summary=[f'{who.title()} {what}: {names}'], evidence='experimental-untested',
+            expect=['Save Garage adds the drawing data the game needs, into empty render slots only; it stops with '
+                    'no_cache_room when none is free.',
+                    'Players saw this method work on a PS5 for blue; the "own eyes" rows put the original back.' if eyes else
+                    'Goes on the outfit the character has on, not on a saved outfit (it stops with no_active_outfit).',
+                    'RELOAD the save to see it: Load Game on the edited slot.'])
 
     if act == 'closet':
         who = (a.who or 'lucia').lower()
@@ -716,6 +756,9 @@ def cmd_money(a):
         inv_want = 0 if (a.who or 'lucia').lower() == 'lucia' else 1
         kind_want = (a.kind or 'bank').lower()
         val_raw = a.value
+        if kind_want == 'stash':
+            # up to 1.65.0 the engine spread a stash edit over the mailbox boxes, which ate payouts waiting there
+            sg.needs('1.66.0', 'Editing the bed stash without touching uncollected mailbox cash')
 
         def build(e, file, st):
             sl = next((x for x in st.get('slots') or [] if x.get('file') == file), None) or {}
@@ -740,7 +783,7 @@ def cmd_money(a):
             build, file_path=a.file, out_path=a.out, cloud=a.cloud, saves=a.saves, dry_run=a.dry_run, yes=a.yes,
             wait=a.wait, category='gear',
             summary=[f'Set {a.who} {kind_want} -> {val_raw}' + (' (with stacks)' if a.stacks else '')],
-            evidence='tested',
+            evidence='experimental-untested' if kind_want == 'stash' else 'tested',
             expect=['Updates inventory money + stats mirrors in step; values above game cap clamp cleanly to Save Garage limits.'],
         )
     raise Stop(f'Unknown money action {act}.', code='bad_args')

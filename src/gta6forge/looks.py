@@ -88,7 +88,7 @@ def _classify_look(pid, name, model, is_gen, is_confirmed):
 
 
 # bump when a catalogue entry gains fields, so an older cache file is read again from Save Garage
-CACHE_SCHEMA = 2
+CACHE_SCHEMA = 3
 
 
 def _looks_cache_path(version):
@@ -101,6 +101,60 @@ def _engine_flag(fn, *args):
         return bool(fn(*args)) if fn else False
     except Exception:
         return False
+
+
+def _coverage(fn, p):
+    """{'face','hair','body': full | partial | none}: whether the game has what it needs to draw each part of a look."""
+    try:
+        parts = (fn(p) or {}).get('parts') if fn else None
+        return dict(parts) if isinstance(parts, dict) else {}
+    except Exception:
+        return {}
+
+
+def undrawn_parts(info, parts):
+    """The parts of a look with pieces the game has no drawing data for (it loads its default there), as 'hair (partial)'."""
+    cover = (info or {}).get('coverage') or {}
+    return [f'{k} ({cover[k]})' for k in parts if cover.get(k) in ('partial', 'none')]
+
+
+def engine_offer(module, table, who):
+    """[{id, label}] of one of Save Garage's short curated lists (its eye colours, its wearable NPC pieces), read from
+    the installed engine so the list follows its version. Stops when that version has no such feature."""
+    home = sg.find_home()
+    eng_dir = str(home / 'engine')
+    added = eng_dir not in sys.path
+    if added:
+        sys.path.insert(0, eng_dir)
+    try:
+        data = getattr(importlib.import_module(module), table)
+    except Exception as x:
+        raise Stop(f'Save Garage {sg.version(home)} does not offer this ({type(x).__name__}).',
+                   fix='Start the Save Garage app once so it updates itself (1.66.0 or later), then run this again.',
+                   code='not_offered')
+    finally:
+        if added and eng_dir in sys.path:
+            sys.path.remove(eng_dir)
+    if who in data:
+        return [{'id': c['kit'], 'label': c['label']} for c in data[who]]
+    return [{'id': k, 'label': v['label']} for k, v in data.items() if v.get('who') == who]
+
+
+def pick_offer(offer, wanted, what, listing):
+    """The ids of the offered rows that `wanted` names, each by id or by words of its label."""
+    out = []
+    for tok in [x.strip() for x in str(wanted).split(',') if x.strip()]:
+        key = tok.lower().removeprefix('0x')
+        words = set(re.findall(r'\w+', key))
+        hit = [x for x in offer if x['id'] == key] or [
+            x for x in offer if words and words <= set(re.findall(r'\w+', x['label'].lower()))]
+        if len(hit) != 1:
+            names = '; '.join(f'{x["id"]} {x["label"]}' for x in (hit or offer))
+            raise Stop(f'{"More than one" if hit else "No"} {what} matches "{tok}": {names}.',
+                       fix=f'Pick one id from: {listing}', code='bad_args')
+        if hit[0]['id'] not in out:
+            out.append(hit[0]['id'])
+    return out
 
 
 def _load_charlooks_from_sg_engine(home):
@@ -116,6 +170,7 @@ def _load_charlooks_from_sg_engine(home):
         own_skin_ok = getattr(cl, 'own_skin_strips', None)          # 1.60.0 / 1.63.0: 'ownSkin' is accepted
         redraw = getattr(cl, 'REDRAW_ZONE1', {}) or {}              # 1.64.0: the experimental render redraw
         recipe_pieces = getattr(cl, 'RECIPE_PIECES', {}) or {}      # 1.62.0: 'addPieces'
+        coverage = getattr(cl, 'coverage_brief', None)              # 1.65.0: which parts carry the game's drawing data
         out = []
         for (who, pid), p in raw.items():
             conf = bool(p.get('confirmed') or p.get('recipe') or pid in pc)
@@ -140,6 +195,7 @@ def _load_charlooks_from_sg_engine(home):
                 'redraw': (who, pid) in redraw,
                 'addPieces': (who, pid) in recipe_pieces,
                 'faceOnly': bool(p.get('faceOnly')),
+                'coverage': _coverage(coverage, p),
                 'platform': (pc_info or {}).get('platform') or '',
             })
         return out
@@ -451,7 +507,18 @@ def _who(who):
     return who
 
 
-def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=None, redraw=False, add_pieces=False):
+def build_eyes_edit(who, kit):
+    """Save Garage 1.66.0 'eyeColour': the character's eye kit swapped, with its drawing data in an empty cache slot."""
+    return {'eyeColour': {'experimental': True, who: {'kit': kit}}}
+
+
+def build_npcwear_edit(who, kits):
+    """Save Garage 1.66.0 'npcWear': NPC-only pieces on the outfit the character has on, with their drawing data."""
+    return {'npcWear': {'experimental': True, who: {'kits': [[k, '44e21c90'] for k in kits]}}}
+
+
+def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=None, redraw=False, add_pieces=False,
+                         no_hand_mark=False):
     """A charLooks edit: a look (preset + parts, with Save Garage's opt-ins) and/or body sliders ('shape').
 
     own_skin: 'ownSkin' (1.60.0; confirmed looks too since 1.63.0) keeps the character's own skin under the look's head.
@@ -479,6 +546,8 @@ def build_charlooks_edit(who, preset=None, parts=None, own_skin=False, sliders=N
             entry['addPieces'] = True
         if redraw:
             entry['redraw'] = True
+        if no_hand_mark:
+            entry['omitMandyDecals'] = True         # 1.67.0: Mandy without the two make-up decals on the right hand
     if sliders:
         entry['shape'] = dict(sliders)
     return {'charLooks': {'experimental': True, who: entry}}

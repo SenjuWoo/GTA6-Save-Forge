@@ -1,55 +1,30 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.10.2 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.11.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
 ## Last known good
 
-- Published: v0.10.2 on `bd8c2d4` (2026-12-18): Save Garage 1.65.0 checked (pin `tested` 1.65.0) and the
-  `looks glitch-catalog` no_slot fix. `ci` (run 50414938969) and `CodeQL` (run 50414938975) green on that SHA;
-  Dependabot, code-scanning and secret-scanning alerts 0. Release run 50415127394 published the zip, wheel, sdist and
-  SHA256SUMS; the downloaded assets match SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` finished and
-  `gta6forge doctor` is all OK on 0.10.2 (both skill copies match the source). `tests/run_tests.py` 77 OK.
-- Published: v0.10.1 on `e4515f8` (2026-12-18): AGENTS.md learning-loop rule, no code change. `ci` (run
-  50405713593) and `CodeQL` (run 50405713395) green on that SHA; Dependabot, code-scanning and secret-scanning
-  alerts 0. Release run 50407378617 published the zip, wheel, sdist and SHA256SUMS; the downloaded assets match
-  SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` exit 0 and `gta6forge doctor` is all OK (both skill
-  copies match the source). `tests/run_tests.py` 76 OK.
-- Published: v0.10.0 on `513381e` (2026-12-18). `ci` and `CodeQL` green on that SHA; Dependabot, code-scanning and
-  secret-scanning alerts 0. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded assets
-  match SHA256SUMS. On this PC `Install.ps1 -SkipTests -NoPath` installed it and `gta6forge doctor` is all OK (both
-  skill copies current). Tested against Save Garage 1.64.0 (installed).
-- Published: v0.9.1 on `85f0239` (2026-12-15). `ci` (6 legs; the Windows legs run `Install.ps1 -DryRun` under
-  `powershell.exe` 5.1) and `CodeQL` green on that SHA (CodeQL 0 results); Dependabot, code-scanning and
-  secret-scanning alerts empty. The release workflow published the zip, wheel, sdist and SHA256SUMS; the downloaded
-  assets match SHA256SUMS. On this PC the documented installer (Windows PowerShell 5.1, `PSModulePath` cleared)
-  exits 0 and `gta6forge doctor` is all OK with both skill copies matching the source. v0.9.0 stays published as it is.
-- Save Garage 1.65.0 (2026-12-18) checked for 0.10.2: with `SAVEGARAGE_HOME` on its checksum-verified Windows zip
-  (sha256 f26b1d59..., matches the release digest and SHA256SUMS.txt), `doctor --live` is all OK (5445 garments, 52
-  outfits, 7045 items, 35 sliders); `looks apply --preset andrea --dry-run` gives "would patch"; `looks list`,
-  `catalog`, `outfits-builtin`, `items search`, `teleport list`, `looks sliders` run; its API.md differs from 1.64.0
-  only in the version; `outfiteditor.py`, `npcdress.py` and `mmchar.py` are unchanged. On a copy of `SARC0015` the
-  1.65.0 engine wrote `looks apply --preset andrea`, `looks headswap --preset vicki` (both skins) and
-  `looks reset-sliders` byte-identical (sha256) to 1.64.0's output; read back `now: vicki`, `andrea`, `redneck17b`,
-  0 shape kits after reset. `looks glitch-catalog` stopped `no_slot` on both 1.64.0 and 1.65.0 (the engine needs an
-  open save); fixed in 0.10.2, then 8080 kits on both. New looks come through the live catalogue (redneck17b now a
-  full look, alien_npc15, mangrove_npc15, bella_npc15, pg_tattoo_artist). The installed app (1.64.0) updates itself
-  on its next start. Pin: `upstreams.json` tested 1.65.0.
-- Save Garage 1.64.0 (2026-12-17) checked without a forge change: with `SAVEGARAGE_HOME` on its checksum-verified
-  Windows zip, `doctor --live` is all OK (5445 garments, 52 outfits, 7045 items, 35 sliders), `looks apply --preset
-  andrea --dry-run` gives "would patch" and the listings run. Its API.md differs from 1.63.0 only in the version.
-  The installed app (1.63.0) updates itself on its next start. Pin: `upstreams.json`.
+- Published: v0.10.2 on `bd8c2d4` (`ci` and `CodeQL` green, alerts 0, assets match SHA256SUMS, installed here).
+- 0.11.0 is committed locally, not pushed. `tests/run_tests.py` 78 OK.
+- Save Garage 1.67.0 checked with `SAVEGARAGE_HOME` on its checksum-verified Windows zip (sha256 5df36c1b...) and a
+  separate `SAVEGARAGE_DATA`: `doctor --live` all OK (5445 garments, 52 outfits, 7045 items, 35 sliders), the listings
+  and `looks apply|eyes|npc-wear`, `money set` dry runs work; its own validators accept the `eyeColour`, `npcWear` and
+  `omitMandyDecals` edits. No save was written with 1.66/1.67 (1.64.0 and 1.65.0 were compared byte for byte on a copy).
+  The installed app is 1.64.0 and updates itself on its next start; until then the new options and stash edits stop
+  with `save_garage_too_old`.
 
 ## NEXT ACTION
 
-0.10.0 (Save Garage 1.63.0-1.64.0 sync) needs only console tests from the user, in this order (newest slot plus its
+Console tests from the user, in this order (newest slot plus its
 autosave, `gta6forge saves` first, Load Game after each send):
 1. `looks headswap --who lucia --preset vicki` (face,hair,body): expect no head/body seam.
 2. `looks headswap --who lucia --preset vicki --skin own`: Vicki's head on Lucia's own skin; note any tone step.
 3. `looks reset-sliders --who lucia`, then `looks apply --body thicc --fat 2` back.
 4. `make "<skirt>, <sarong>" --layer --save`, `install --preset my-outfits --layer`: does the game show the outfit?
 5. `looks dress --preset vicki --wear` over the Vicki look: do NPC-only pieces draw?
+6. `looks eyes --colour blue` and `looks npc-wear --piece "roxy gold"` (0.11.0): do they show?
 Record pass/fail in `docs/FINDINGS.md` (move lines out of "Not yet console-tested") and `known-limits.json`.
 
 ## 0.10.0 evidence (2026-12-18, Save Garage 1.64.0 installed)

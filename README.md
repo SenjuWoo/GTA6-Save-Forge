@@ -72,6 +72,9 @@ Save Garage supports two ways to change how Lucia or Jason looks:
    - **Reset the body sliders** to the plain build: `gta6forge looks reset-sliders --who lucia` (Save Garage 1.64.0; skin and look stay).
    - **Save Garage opt-ins:** `looks apply --redraw` (1.64.0, Vicki only: also writes her hair colour and body into empty render slots, experimental), `--add-pieces` (1.62.0, Niko Bellic's other recipe pieces on Jason).
    - Before the first swap the character's own look is kept in `workspace/look-backups/` (Save Garage only hands it out while the character wears their own look), so `gta6forge looks restore --who lucia` puts it back byte for byte. If the game rewrote the look since (`restore_mismatch`), `looks restore --anyway` writes the kept face, hair and body over the records as they are now.
+   - **Eye colour:** `gta6forge looks eyes --who lucia` lists the colours, `--colour blue --dry-run` previews one (Save Garage 1.66.0, experimental; the "own eyes" rows put the original back).
+   - **NPC-only chains, pants and badges that can draw in game:** `gta6forge looks npc-wear --who lucia|jason` lists them, `--piece "roxy gold"` puts them on the outfit the character has on, together with the drawing data the game needs (Save Garage 1.66.0, experimental).
+   - **Mandy without the mark on her right hand:** `looks apply --preset mandy --no-hand-mark` (Save Garage 1.67.0, experimental).
    - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`. NPC-only pieces: add `--force` (Save Garage 1.63.1) and `--wear` to have them load on (1.64.0); both experimental, the game may not draw them on the player body.
    - **Resolve the slot first.** The game loads the newest manual save, so a new save made in game moves the target and later writes to the old slot look like nothing happened. `gta6forge saves` lists them; pass the newest slot plus its autosave. An autosave that already matches answers `no_change` and stops the batch — send the remaining slot on its own.
    - Tested order on Lucia, with salon hair and make-up: **Andrea > Mandy > Vicki**. Andrea is `faceOnly` (no skin seam), Mandy is a full face/hair/body swap, and Vicki needs `body` in the parts or the head/body tones disagree. Full write-up: [`docs/FINDINGS.md`](docs/FINDINGS.md).
@@ -168,7 +171,7 @@ Install the skill for Claude Code and other agents with `Install.ps1`; see [skil
 | Category | Commands |
 |---|---|
 | **Outfits & Wardrobe** | `catalog`, `outfits-builtin`, `make`, `preview`, `presets`, `show`, `install`, `capture`, `share`, `file` |
-| **Playermodels & Sliders** | `looks list\|sliders\|apply\|headswap\|reset-sliders\|restore\|closet\|dress\|glitch\|glitch-catalog` |
+| **Playermodels & Sliders** | `looks list\|sliders\|apply\|headswap\|reset-sliders\|restore\|closet\|dress\|eyes\|npc-wear\|glitch\|glitch-catalog` |
 | **Salon & Style** | `salon inspect\|barber\|story-hair\|tattoos\|nails` |
 | **Money, Weapons & Items** | `money inspect\|set`, `weapons inspect\|add\|gear`, `items search\|code\|add\|remove-clothing\|remove-cosmetics\|equip\|repair` |
 | **Garage & Vehicles** | `garage inspect\|mods\|partswap\|presets\|share\|import\|edit` |

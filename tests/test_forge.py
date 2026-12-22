@@ -758,6 +758,46 @@ class AgentContract(Env):
         code, out, _ = self.run_raw('looks', 'dress', '--ids', '28d00594', '--wear', '--dry-run', '--json')
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)['whatYouGet']['edit']['npcDress']['force'], True)
+        # an older engine moves cash waiting in the mailboxes on a stash edit: never reach it
+        code, out, _ = self.run_raw('money', 'set', '--kind', 'stash', '--value', '5000', '--dry-run', '--json')
+        self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
+
+    def test_eyes_npc_wear_and_hand_mark_dry_run(self):
+        # the lists come from the installed engine's own modules; the edits are the shapes 1.67.0 accepts
+        home = LooksAndSaveOps._fake_sg_home(self)
+        eng = home / 'engine'
+        (eng / 'app.py').write_text("VERSION = '1.67.0'\n", 'utf-8')
+        (eng / 'eyecolour.py').write_text("EYE_COLOURS = {'lucia': [{'kit': '9b098d4e', 'label': 'Own eyes'},"
+                                          " {'kit': '56fa904d', 'label': 'Blue (PS5)'}], 'jason': []}\n", 'utf-8')
+        (eng / 'npcwear.py').write_text("PIECES = {'10591fb9': {'who': 'lucia', 'label': 'Roxy Gold chain'},"
+                                        " 'a1f5ca2e': {'who': 'lucia', 'label': 'Roxy Silver chain'},"
+                                        " 'c3eec7e4': {'who': 'jason', 'label': 'Chrome Hearts pants'}}\n", 'utf-8')
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        self.addCleanup(lambda: [sys.modules.pop(m, None) for m in ('eyecolour', 'npcwear')])
+        core.write_json(looks._looks_cache_path('1.67.0'), {'looks': [
+            {'id': 'mandy', 'who': 'lucia', 'confirmed': True, 'coverage': {'face': 'full', 'hair': 'full', 'body': 'full'}},
+            {'id': 'ped_1', 'who': 'lucia', 'confirmed': False, 'coverage': {'face': 'full', 'hair': 'none', 'body': 'full'}}]})
+
+        def run(*args):
+            code, out, err = self.run_raw('looks', *args, '--json')
+            return code, json.loads(out)
+
+        code, d = run('npc-wear', '--who', 'jason')
+        self.assertEqual((code, d['offer']), (0, [{'id': 'c3eec7e4', 'label': 'Chrome Hearts pants'}]))
+        code, d = run('eyes', '--colour', 'blue', '--dry-run')
+        self.assertEqual(d['whatYouGet']['edit'], {'eyeColour': {'experimental': True, 'lucia': {'kit': '56fa904d'}}})
+        code, d = run('npc-wear', '--piece', 'roxy gold,0xA1F5CA2E', '--dry-run')
+        self.assertEqual(d['whatYouGet']['edit'], {'npcWear': {'experimental': True, 'lucia': {
+            'kits': [['10591fb9', '44e21c90'], ['a1f5ca2e', '44e21c90']]}}})
+        code, d = run('npc-wear', '--piece', 'roxy', '--dry-run')            # two match: never a guess
+        self.assertEqual((code, d['code']), (2, 'bad_args'))
+        code, d = run('apply', '--preset', 'mandy', '--no-hand-mark', '--dry-run')
+        self.assertIs(d['whatYouGet']['edit']['charLooks']['lucia']['omitMandyDecals'], True)
+        self.assertFalse(any('drawing data' in x for x in d['whatYouGet']['expect']))
+        code, d = run('apply', '--preset', 'ped_1', '--dry-run')
+        self.assertTrue(any('hair (none)' in x for x in d['whatYouGet']['expect']))
+        code, d = run('apply', '--preset', 'ped_1', '--no-hand-mark', '--dry-run')
+        self.assertEqual((code, d['code']), (2, 'bad_args'))
         # an older Save Garage stops a 1.64.0 option with the fix, before anything starts
         (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')
         code, out, _ = self.run_raw('looks', 'reset-sliders', '--dry-run', '--json')

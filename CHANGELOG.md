@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+Checked against Save Garage 1.67.0 and synced with what 1.66.0 and 1.67.0 added. The new options are experimental and none has been loaded on a console by this project; each says so in its dry run.
+
+- **`looks eyes`:** change a character's eye colour. Without `--colour` it lists the colours the installed Save Garage offers; the "own eyes" rows put the original back.
+- **`looks npc-wear`:** wear NPC-only chains, pants and badges that a forced garment could not show, because the drawing data the game needs is written with them. Without `--piece` it lists the pieces.
+- **`looks apply --preset mandy --no-hand-mark`** (also on `looks headswap`): Mandy without the make-up decal that shows as a mark on the right hand.
+- **Fixed: `money set --kind stash` could cost you money.** Save Garage up to 1.65.0 could write a bed-stash edit over cash waiting in the mailboxes. The command now needs 1.66.0, which edits only the stash, and stops with a fix on an older one.
+- `looks list` and the `looks apply` dry run tell which parts of a look the game has no drawing data for, so you know before a transfer when hair or its colour will load as the character's own.
+- `plan` sends eye-colour and NPC-clothes asks to the new commands.
+
 ## 0.10.2
 
 Checked against Save Garage 1.65.0. Its API reference changes only in the version, and on a copy of a story save the 1.65.0 engine writes `looks apply --preset andrea`, `looks headswap` (both skins) and `looks reset-sliders` byte for byte as 1.64.0 does. The new built-in looks (the redneck as a full look, Alien, Mangrove, Bella and the PG tattoo artist) come through the live look catalogue.
