@@ -6,7 +6,8 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
-- Published: v0.11.0 on `2c28668`. 0.12.0 is not tagged yet.
+- Published: v0.12.0 on `71f0a35` (`ci` with 80 tests and `CodeQL` green, alerts 0, assets match SHA256SUMS and the
+  release digests, installed here, both `skill` checks OK).
 - Save Garage 1.68.0 checked with `SAVEGARAGE_HOME` on its checksum-verified Windows zip (sha256 863a24c9...) and a
   separate `SAVEGARAGE_DATA`: `doctor --live` all OK (5445 garments, 52 outfits, 7045 items, 35 sliders). On a copy of
   `SARC0015` its output is byte-identical to 1.64.0's for `looks apply --preset andrea`, `headswap vicki --skin own`,
