@@ -270,15 +270,17 @@ def build_parser():
                    help='experimental (1.64.0): also load forced pieces on when the save opens (implies --force)')
     _add_target_flags(p)
 
-    p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.66.0)')
+    p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.68.0)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--colour', help='id or name, e.g. blue')
     _add_target_flags(p)
 
-    p = lsub.add_parser('npc-wear', help='wear NPC-only chains, pants and badges with their drawing data; without '
-                                         '--piece, list them (experimental, 1.66.0)')
+    p = lsub.add_parser('npc-wear', help="wear other characters' clothes, chains and badges with their drawing data; "
+                                         'without --piece, list them (experimental, 1.68.0)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--piece', help='ids or names, comma-separated, e.g. "roxy gold"')
+    p.add_argument('--query', default='', help='list only pieces whose name has these words, e.g. "bikini vicki"')
+    _add_limit(p)
     _add_target_flags(p)
 
     p = lsub.add_parser('glitch-catalog', help='search raw mmChar look kits (tattoos, hair, colour, piercings, npc cosmetics)')
@@ -421,8 +423,8 @@ def build_parser():
     p = wldsub.add_parser('set', help='update world, physique levels, capacities, fog, radio, news, or raw world JSON')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--time', help='HH:MM')
-    p.add_argument('--health', help='value or "full"')
-    p.add_argument('--armour', help='value or "full"')
+    p.add_argument('--health', help='1-250 or "full" (250; above 100 is overpowered health)')
+    p.add_argument('--armour', help='"full"')
     p.add_argument('--relationship', type=int)
     p.add_argument('--strength', type=int, help='0-4 Lucia, 0-3 Jason')
     p.add_argument('--cardio', type=int, help='0-3')

@@ -4,10 +4,10 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.11.0
+Version: 0.12.0
 Commit: 1c832f5882f2
-Date: 2026-12-22
-Assessor: claude-opus-5-6; 0.11.0 checks Save Garage 1.67.0 (doctor --live, listings and dry runs on its own engine, new edits accepted by its validators); engine writes, byte-for-byte comparisons and the independent verifier pass carry from 0.10.x; console results remain the owner's (STATE.md)
+Date: 2026-12-23
+Assessor: claude-opus-5-6; 0.12.0 checks Save Garage 1.68.0 (doctor --live, listings, real engine writes on save copies compared with 1.64.0 byte for byte); the independent verifier pass carries from 0.10.x; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
 Bar: Save Garage's own desktop app (manual per-tab editing with its checks and backups), and an agent CLI that a fresh model can drive from one small listing
 
@@ -15,10 +15,10 @@ Bar: Save Garage's own desktop app (manual per-tab editing with its checks and b
 |---|---|---|
 | Works as asked (every requested feature, end to end) | 4 | run: every 1.63-1.64 option (`headswap` both skins, `--redraw`, `reset-sliders`, `dress --force --wear`) written by the real 1.64.0 engine to a save copy and read back (`now: vicki`, 0 shape kits after reset); `install --dry-run` against the cloud: skirt+sarong refused `slot_clash` without `--layer`, accepted with it. Not loaded on a console yet (owner tests queued in STATE.md NEXT ACTION) |
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: `guide --json` 4474 bytes; each new option states its Save Garage version and console status in the dry run; refusals carry `fix` (slot_clash now names `--layer`) |
-| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | run: an opt-in a look can't take stops `bad_args` before the engine starts; an older Save Garage stops `save_garage_too_old`; no Save Garage never blocks a dry run; verifier probed unknown ids, offline catalogue, `--wear` alone, Jason layer plans |
+| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | run: an opt-in a look can't take stops `bad_args` before the engine starts; an older Save Garage stops `save_garage_too_old`; a look part the save can't take stops `part_not_applied` with nothing written (real 1.68.0 engine, mixed patch on a save copy); no Save Garage never blocks a dry run; verifier probed unknown ids, offline catalogue, `--wear` alone, Jason layer plans |
 | Code and data health (structure, no dead or copied leftovers) | 3 | file: `cli.py` and `saveops.py` are still large single modules; the look catalogue cache is versioned (`charlooks-v2-<ver>.json`) so new fields are read again |
 | Install, docs and packaging (a stranger can use it) | 4 | run: `build_release.py` builds zip 141 KB, wheel and sdist for 0.10.0; README, skill, FINDINGS and known-limits document every new flag with its Save Garage version; verifier found no machine paths or fixed counts |
-| Evidence (what was really run or seen, not assumed) | 4 | cmd: 78 tests; 1.65.0 vs 1.64.0 engine output byte-identical (sha256) for apply, headswap both skins and reset-sliders on a save copy; in-process engine validators accept every edit shape; real engine writes + read-back on a save copy; byte-identical restore from the kept own look (sha256); read-only cloud check of the layer relax |
+| Evidence (what was really run or seen, not assumed) | 4 | cmd: covering test classes run here, the full suite on CI; 1.68.0 vs 1.64.0 engine output byte-identical for apply, headswap with own skin, reset-sliders, an outfit preset, a bank edit and full health on a save copy; `looks eyes` and `looks npc-wear` written by the 1.68.0 engine and read back; in-process engine validators accept every edit shape; real engine writes + read-back on a save copy; byte-identical restore from the kept own look (sha256); read-only cloud check of the layer relax |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,11 +26,12 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- None of the 1.63-1.67 options has been loaded on a console; their worth in game (seam, redraw, forced NPC pieces, layered outfits) is unknown until the owner's tests.
+- None of the 1.63-1.68 options has been loaded on a console; their worth in game (seam, redraw, forced NPC pieces, layered outfits) is unknown until the owner's tests.
 - Before 0.10.0 no pre-swap look copy was ever kept (the hook read the wrong endpoint), so swaps made with 0.9.x can only go back to the look the game gives, or `--anyway` with a copy kept from now on.
 
 ## Not checked
-- `looks eyes`, `looks npc-wear`, `--no-hand-mark` and the 1.66.0 stash edit written to a save: only the engine's validators and dry runs were used.
+- `--no-hand-mark` and the 1.66.0 stash edit written to a save: only the engine's validators and dry runs were used.
+- Garage, story hair, salon and completion writes on 1.68.0: their output was not compared with 1.64.0.
 - Save Garage's custom character builder, plate clear and Key Lento safehouse edits are not driven by a forge command (`patch` can send them).
 - Cloud sends of the new options (only local save copies and a read-only cloud dry run).
 - `preview` renders in this pass.

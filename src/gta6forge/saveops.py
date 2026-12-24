@@ -128,6 +128,19 @@ def _open_read_target(file_path=None, cloud=False):
     return 'local', src
 
 
+def _left_out(job, name):
+    """What the engine's log says it left out of one save's patch. Stops when that is a look part the edit asked for:
+    since 1.68.0 the engine saves the other edits without it and calls the job done."""
+    out = [m[len('Skipped: '):] for m in (str(x.get('m') or '') for x in job.get('log') or [] if isinstance(x, dict))
+           if m.startswith('Skipped: ')]
+    parts = [m.split(', so your other edits')[0] for m in out if 'was not applied to this save' in m]
+    if parts:
+        raise Stop(f'{name}: ' + '; '.join(parts) + '.',
+                   fix='Nothing was written or sent. Run it again without that part, or change the save in game first '
+                       '(see the code in brackets).', code='part_not_applied')
+    return {'skipped': out} if out else {}
+
+
 def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves=None, dry_run=False, yes=False,
                 wait=15, category='power', summary=None, evidence='tested', expect=None, pre_hook=None,
                 backup_note=None, pre_patch=None):
@@ -188,8 +201,13 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
                             e.job('/api/patch', dict(pre_edit, slot=file, selectionId=sel), f'Clearing {name}')
                     patch_body = dict(edit, slot=file, selectionId=sel)
                     job = e.job('/api/patch', patch_body, f'Patching {name}')
+                    try:
+                        left = _left_out(job, name)
+                    except Stop:
+                        e.post('/api/restore', {'selectionId': sel})      # no patched copy stays ready to send
+                        raise
                     changed.append(name)
-                    results.append({'save': name, 'label': label, 'result': 'patched', 'log': job.get('log') or []})
+                    results.append(dict({'save': name, 'label': label, 'result': 'patched', 'log': job.get('log') or []}, **left))
                 else:
                     results.append({'save': name, 'label': label, 'result': 'would patch', 'edit': edit})
             if not dry_run and changed:
@@ -232,10 +250,12 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
                                 e.job('/api/patch', dict(pre_edit, slot=file, selectionId=sel), f'Clearing {src.name}')
                         patch_body = dict(edit, slot=file, selectionId=sel)
                         job = e.job('/api/patch', patch_body, f'Patching {src.name}')
+                        left = _left_out(job, src.name)
                         data = e.get('/api/local-file?selectionId=' + sel)
                         dst = Path(out_path) if out_path else src.with_name(src.name + '-edited')
                         dst.write_bytes(data)
-                        results.append({'save': src.name, 'result': 'written', 'out': str(dst), 'log': job.get('log') or []})
+                        results.append(dict({'save': src.name, 'result': 'written', 'out': str(dst),
+                                             'log': job.get('log') or []}, **left))
                 finally:
                     try:
                         e.post('/api/local-close', {'selectionId': sel})
@@ -260,6 +280,7 @@ def apply_patch(edit_or_fn, *, file_path=None, out_path=None, cloud=False, saves
     lines = _format_what_you_get(category, target_desc, changes, evidence, expect, b_note, preview_edit, dry_run)
     for r in results:
         lines.append(f'Result ({r.get("label") or r["save"]}): {r["result"]}' + (f' -> {r["out"]}' if r.get('out') else ''))
+        lines += [f'  Left out: {x}' for x in r.get('skipped') or []]
     return {'ok': True, 'category': category, 'target': target_desc, 'dryRun': dry_run,
             'whatYouGet': what_you_get, 'results': results, 'lines': lines}
 
@@ -571,15 +592,20 @@ def cmd_looks(a):
         who = (a.who or 'lucia').lower()
         eyes = act == 'eyes'
         what, wanted = ('eye colour', a.colour) if eyes else ('piece', a.piece)
-        sg.needs('1.66.0', 'Changing the eye colour' if eyes else 'Wearing NPC pieces with their drawing data')
+        # 1.66.0 and 1.67.0 list both but drop the edit on its way to the save (no_change)
+        sg.needs('1.68.0', 'Changing the eye colour' if eyes else 'Wearing NPC pieces with their drawing data')
         offer = looks.engine_offer(*(('eyecolour', 'EYE_COLOURS') if eyes else ('npcwear', 'PIECES')), who)
         listing = f'gta6forge looks {act} --who {who}'
         if not wanted:
             use = f'{listing} {"--colour" if eyes else "--piece"} <id or name> --dry-run'
-            return {'ok': True, 'who': who, 'offer': offer, 'next': use,
-                    'lines': [f'{len(offer)} {what}(s) for {who.title()} (experimental)']
-                    + [f'  {x["id"]}  {x["label"]}' for x in offer] + ['', 'Use: ' + use]}
-        ids = looks.pick_offer(offer, wanted, what, listing)
+            found = offer if eyes else looks.search_offer(offer, a.query)
+            rows = found if eyes else found[:a.limit]
+            return {'ok': True, 'who': who, 'total': len(found), 'offer': rows, 'next': use,
+                    'lines': [f'{len(rows)} of {len(found)} {what}(s) for {who.title()} (experimental)']
+                    + [f'  {x["id"]}  {x["label"]}' + ('  (hand-picked)' if x.get('curated') else '') for x in rows]
+                    + ([''] if len(rows) == len(found) else ['', f'More: {listing} --query <words>, or --full'])
+                    + ['Use: ' + use]}
+        ids = looks.pick_offer(offer, wanted, what, listing + ('' if eyes else ' --query <words>'))
         if eyes and len(ids) != 1:
             raise Stop('One eye colour at a time.', fix=listing, code='bad_args')
         names = ', '.join(x['label'] for x in offer if x['id'] in ids)
@@ -821,9 +847,11 @@ def cmd_world(a):
             hh, mm = a.time.split(':', 1)
             w['time'] = {'hour': int(hh), 'minute': int(mm)}
         if getattr(a, 'health', None) is not None:
-            w['health'] = float(a.health) if str(a.health).lower() != 'full' else 'full'
+            w['health'] = 250.0 if str(a.health).lower() == 'full' else float(a.health)     # its page's Fill: 250, not 'full'
         if getattr(a, 'armour', None) is not None:
-            w['armour'] = 'full' if str(a.armour).lower() == 'full' else float(a.armour)
+            if str(a.armour).lower() != 'full':
+                raise Stop('Save Garage can only fill armour, not set a value.', fix='Use --armour full.', code='bad_args')
+            w['armour'] = 'full'
         if getattr(a, 'fog', None):
             w['fog'] = 'known' if a.fog == 'all' else {'leave': a.fog}
         if getattr(a, 'radio', None):

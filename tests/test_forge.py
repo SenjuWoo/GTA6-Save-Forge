@@ -523,8 +523,12 @@ class Cli(Env):
         code, d = self.run_cli('world', 'set', '--health', 'full', '--strength', '4', '--dry-run')
         self.assertEqual(code, 0)
         self.assertTrue(d['dryRun'])
-        self.assertEqual(d['whatYouGet']['edit']['world']['health'], 'full')
+        self.assertEqual(d['whatYouGet']['edit']['world']['health'], 250)       # the engine takes a number only
         self.assertEqual(d['whatYouGet']['edit']['world']['levels']['lucia']['muscle'], 4)
+        code, d = self.run_cli('world', 'set', '--armour', '50', '--time', '10:30', '--dry-run')
+        self.assertEqual((code, d['code']), (2, 'bad_args'))                    # it would write the time and drop this
+        code, d = self.run_cli('world', 'set', '--armour', 'full', '--dry-run')
+        self.assertEqual(d['whatYouGet']['edit']['world']['armour'], 'full')
 
     def test_doctor_names_missing_save_garage(self):
         code, d = self.run_cli('doctor')
@@ -763,10 +767,10 @@ class AgentContract(Env):
         self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
 
     def test_eyes_npc_wear_and_hand_mark_dry_run(self):
-        # the lists come from the installed engine's own modules; the edits are the shapes 1.67.0 accepts
+        # the lists come from the installed engine's own modules; the edits are the shapes 1.68.0 accepts
         home = LooksAndSaveOps._fake_sg_home(self)
         eng = home / 'engine'
-        (eng / 'app.py').write_text("VERSION = '1.67.0'\n", 'utf-8')
+        (eng / 'app.py').write_text("VERSION = '1.68.0'\n", 'utf-8')
         (eng / 'eyecolour.py').write_text("EYE_COLOURS = {'lucia': [{'kit': '9b098d4e', 'label': 'Own eyes'},"
                                           " {'kit': '56fa904d', 'label': 'Blue (PS5)'}], 'jason': []}\n", 'utf-8')
         (eng / 'npcwear.py').write_text("PIECES = {'10591fb9': {'who': 'lucia', 'label': 'Roxy Gold chain'},"
@@ -774,7 +778,7 @@ class AgentContract(Env):
                                         " 'c3eec7e4': {'who': 'jason', 'label': 'Chrome Hearts pants'}}\n", 'utf-8')
         os.environ['SAVEGARAGE_HOME'] = str(home)
         self.addCleanup(lambda: [sys.modules.pop(m, None) for m in ('eyecolour', 'npcwear')])
-        core.write_json(looks._looks_cache_path('1.67.0'), {'looks': [
+        core.write_json(looks._looks_cache_path('1.68.0'), {'looks': [
             {'id': 'mandy', 'who': 'lucia', 'confirmed': True, 'coverage': {'face': 'full', 'hair': 'full', 'body': 'full'}},
             {'id': 'ped_1', 'who': 'lucia', 'confirmed': False, 'coverage': {'face': 'full', 'hair': 'none', 'body': 'full'}}]})
 
@@ -791,6 +795,12 @@ class AgentContract(Env):
             'kits': [['10591fb9', '44e21c90'], ['a1f5ca2e', '44e21c90']]}}})
         code, d = run('npc-wear', '--piece', 'roxy', '--dry-run')            # two match: never a guess
         self.assertEqual((code, d['code']), (2, 'bad_args'))
+        # up to 1.67.0 the engine dropped both edits on the way to the save and answered no_change
+        (eng / 'app.py').write_text("VERSION = '1.67.0'\n", 'utf-8')
+        for args in (('eyes', '--colour', 'blue'), ('npc-wear', '--piece', 'roxy gold')):
+            code, d = run(*args, '--dry-run')
+            self.assertEqual((code, d['code']), (2, 'save_garage_too_old'), args)
+        (eng / 'app.py').write_text("VERSION = '1.68.0'\n", 'utf-8')
         code, d = run('apply', '--preset', 'mandy', '--no-hand-mark', '--dry-run')
         self.assertIs(d['whatYouGet']['edit']['charLooks']['lucia']['omitMandyDecals'], True)
         self.assertFalse(any('drawing data' in x for x in d['whatYouGet']['expect']))
@@ -802,6 +812,83 @@ class AgentContract(Env):
         (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')
         code, out, _ = self.run_raw('looks', 'reset-sliders', '--dry-run', '--json')
         self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
+
+    def test_npc_wear_list_stays_small_with_thousands_of_pieces(self):
+        # 1.68.0 offers over 2000 pieces per character; its hand-picked few come first
+        home = LooksAndSaveOps._fake_sg_home(self)
+        eng = home / 'engine'
+        (eng / 'app.py').write_text("VERSION = '1.68.0'\n", 'utf-8')
+        (eng / 'charlooks.py').write_text("NPC_WEAR_CURATED = frozenset({'63bdda43'})\n", 'utf-8')
+        (eng / 'npcwear.py').write_text(
+            "import charlooks\n"
+            "PIECES = {'%08x' % i: {'who': 'jason', 'label': 'Gold chain (worn by Guard %d)' % i} for i in range(2500)}\n"
+            "PIECES['63bdda43'] = {'who': 'jason', 'label': 'Gold chain'}\n", 'utf-8')
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        mods = ('charlooks', 'npcwear')
+        [sys.modules.pop(m, None) for m in mods]
+        self.addCleanup(lambda: [sys.modules.pop(m, None) for m in mods])
+
+        def run(*args):
+            code, out, err = self.run_raw('looks', 'npc-wear', '--who', 'jason', *args, '--json')
+            if '--full' not in args:
+                self.assertLess(len(out.encode('utf-8')), self.CEILING, args)
+            return code, json.loads(out)
+
+        code, d = run()
+        self.assertEqual((code, d['total'], len(d['offer'])), (0, 2501, 20))
+        self.assertEqual(d['offer'][0], {'id': '63bdda43', 'label': 'Gold chain', 'curated': True})
+        code, d = run('--query', 'chain guard 249')                          # words by their start: 249, 2490-2499
+        self.assertEqual((d['total'], d['offer'][0]['id']), (11, '000000f9'))
+        self.assertEqual(len(run('--full')[1]['offer']), 2501)
+        code, d = run('--piece', 'gold chain', '--dry-run')                  # a whole label beats rows that contain it
+        self.assertEqual(d['whatYouGet']['edit']['npcWear']['jason']['kits'], [['63bdda43', '44e21c90']])
+        code, d = run('--piece', 'chain', '--dry-run')                       # 2501 match: the error stays short
+        self.assertEqual((code, d['code']), (2, 'bad_args'))
+        self.assertIn('2491 more', d['error'])
+
+    def test_a_skipped_look_part_stops_before_anything_is_written_or_sent(self):
+        # 1.68.0 saves the other edits of a patch and only logs the look part it could not apply
+        look = [{'t': 1, 'm': 'Skipped: Eye colour was not applied to this save (no_eye_kit), so your other edits were '
+                              'saved without it.'}]
+        pick = [{'t': 1, 'm': 'Skipped: Saved outfits no longer offered, skipped (Lucia): Red dress'}]
+
+        class Engine(FakeEngine):
+            log, posts = look, []
+
+            def job(self, *a, **k):
+                return {'status': 'done', 'log': self.log}
+
+            def post(self, path, *a, **k):
+                self.posts.append(path)
+                return {}
+
+            def get(self, path, **k):
+                return b'edited'
+
+        src = Path(self.tmp.name) / 'SARC0001'
+        src.write_bytes(b'save')
+        edit = Path(self.tmp.name) / 'edit.json'
+        core.write_json(edit, {'money': [], 'eyeColour': {'experimental': True, 'lucia': {'kit': '56fa904d'}}})
+        slots = [{'file': 'sdimg_SAVEDATASARC0003'}]
+
+        def run(*args):
+            code, out, _ = self.run_raw('patch', '--patch-file', str(edit), *args, '--json')
+            return code, json.loads(out)
+
+        with mock.patch.object(sg, 'Engine', Engine), mock.patch.object(sg, 'open_local', lambda e, p: ('sel', 'f')), \
+                mock.patch.object(sg, 'xbox_open', lambda e: ('sel', slots, {})), \
+                mock.patch.object(sg, 'upload', side_effect=AssertionError('sent')):
+            code, d = run('--file', str(src))
+            self.assertEqual((code, d['code']), (2, 'part_not_applied'))
+            self.assertIn('no_eye_kit', d['error'])
+            self.assertFalse(src.with_name('SARC0001-edited').exists())
+            code, d = run('--cloud', '--yes')
+            self.assertEqual((code, d['code']), (2, 'part_not_applied'))
+            self.assertIn('/api/restore', Engine.posts)
+            Engine.log = pick                                                # a pick left out: written, and said so
+            code, d = run('--file', str(src))
+            self.assertEqual((code, d['results'][0]['result']), (0, 'written'))
+            self.assertIn('Red dress', d['results'][0]['skipped'][0])
 
     def test_plan_routes_head_swap_asks(self):
         for req in ('head swap lucia to vicki', 'fix the skin mismatch on my face swap', 'reset body sliders',

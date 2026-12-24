@@ -80,9 +80,12 @@ expected); nothing below has been loaded in game yet.
 - `looks headswap --skin own`: face and hair with `ownSkin`, the character's own skin under the look's head.
 - `looks apply --redraw` (Vicki): fills empty render slots with her hair colour and body; a PS5 player saw no change.
 - `looks reset-sliders`: every slider kit out.
-- `looks eyes`, `looks npc-wear` (Save Garage 1.66.0) and `looks apply --preset mandy --no-hand-mark` (1.67.0): the
-  1.67.0 engine's own validators accept the edits; not written to a save and not loaded in game. Players report the
-  eye-kit method worked on a PS5 for blue (Save Garage's release notes).
+- `looks eyes` and `looks npc-wear` (Save Garage 1.68.0): written by the real 1.68.0 engine to save copies and read back
+  (Lucia's eye kit `13d3d1c8` -> `56fa904d`; `10591fb9` on Lucia, `63bdda43` and `52bb9635` on Jason), one render slot
+  used each. A save where Lucia wears a swapped look had 0 of 10 slots free and was refused `save_no_cache_room`.
+  1.66.0 and 1.67.0 dropped both edits on the way to the save (`no_change`). Players report the eye-kit method worked on
+  a PS5 for blue (Save Garage's release notes).
+- `looks apply --preset mandy --no-hand-mark` (1.67.0): the engine's own validators accept the edit; not written to a save.
 - `looks dress --force --wear`: NPC-only pieces forced into the worn record.
 - `install --layer`: two pieces at one wardrobe slot; without it Save Garage refuses `slot_clash`.
 

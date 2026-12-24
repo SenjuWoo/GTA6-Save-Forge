@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0
+
+Checked against Save Garage 1.68.0. On a copy of a story save the 1.68.0 engine writes a look swap, a head swap that keeps the character's own skin, a slider reset, an outfit preset, a bank edit and a health edit byte for byte as 1.64.0 does. `looks eyes` and `looks npc-wear` were written by the real engine to save copies and read back; neither has been loaded on a console by this project.
+
+- **`looks eyes` and `looks npc-wear` now need Save Garage 1.68.0.** 1.66.0 and 1.67.0 list both, but drop the edit before it reaches the save and answer `no_change`. On those versions the commands stop with `save_garage_too_old` and a fix.
+- **`looks npc-wear` handles the full list.** 1.68.0 offers over 2000 pieces for each character instead of eleven in total. The list shows 20 rows, Save Garage's hand-picked pieces first; `--query "bikini vicki"` searches it, `--limit` and `--full` show more. A piece's whole name wins over longer names that contain it and an unclear name lists ten matches at most.
+- **A look part the save can't take stops the command.** Since 1.68.0 Save Garage saves the other edits of a patch without that part and only notes it in its log. The forge now stops with `part_not_applied` and the reason, and writes and sends nothing. Other picks Save Garage leaves out are shown under the result.
+- **Fixed: `world set --health full` always failed** with `save_bad_request`. It now writes 250, the value Save Garage's own Fill button uses.
+- **Fixed: `world set --armour <number>` was dropped without a word.** Save Garage can only fill armour, so a number now stops with `bad_args`; use `--armour full`.
+
 ## 0.11.0
 
 Checked against Save Garage 1.67.0 and synced with what 1.66.0 and 1.67.0 added. The new options are experimental and none has been loaded on a console by this project; each says so in its dry run.

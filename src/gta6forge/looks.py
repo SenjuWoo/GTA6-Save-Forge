@@ -119,8 +119,9 @@ def undrawn_parts(info, parts):
 
 
 def engine_offer(module, table, who):
-    """[{id, label}] of one of Save Garage's short curated lists (its eye colours, its wearable NPC pieces), read from
-    the installed engine so the list follows its version. Stops when that version has no such feature."""
+    """[{id, label}] of one of Save Garage's lists (its eye colours, its wearable NPC pieces), read from the installed
+    engine so the list follows its version. Its hand-picked pieces carry 'curated' and come first (1.68.0 offers thousands
+    and names that set; players asked for them, no console proof either way). Stops when that version has no such feature."""
     home = sg.find_home()
     eng_dir = str(home / 'engine')
     added = eng_dir not in sys.path
@@ -128,28 +129,41 @@ def engine_offer(module, table, who):
         sys.path.insert(0, eng_dir)
     try:
         data = getattr(importlib.import_module(module), table)
+        curated = getattr(sys.modules.get('charlooks'), 'NPC_WEAR_CURATED', ()) if module == 'npcwear' else ()
     except Exception as x:
         raise Stop(f'Save Garage {sg.version(home)} does not offer this ({type(x).__name__}).',
-                   fix='Start the Save Garage app once so it updates itself (1.66.0 or later), then run this again.',
+                   fix='Start the Save Garage app once so it updates itself (1.68.0 or later), then run this again.',
                    code='not_offered')
     finally:
         if added and eng_dir in sys.path:
             sys.path.remove(eng_dir)
     if who in data:
         return [{'id': c['kit'], 'label': c['label']} for c in data[who]]
-    return [{'id': k, 'label': v['label']} for k, v in data.items() if v.get('who') == who]
+    rows = [dict({'id': k, 'label': v['label']}, **({'curated': True} if k in curated else {}))
+            for k, v in data.items() if v.get('who') == who]
+    return sorted(rows, key=lambda x: 'curated' not in x)
+
+
+def search_offer(offer, query):
+    """The offered rows whose label has every word of `query` (each a word's start), or whose id is `query`."""
+    words = re.findall(r'\w+', (query or '').lower())
+    return [x for x in offer if x['id'] == (query or '').strip().lower().removeprefix('0x')
+            or all(any(w.startswith(q) for w in re.findall(r'\w+', x['label'].lower())) for q in words)]
 
 
 def pick_offer(offer, wanted, what, listing):
-    """The ids of the offered rows that `wanted` names, each by id or by words of its label."""
+    """The ids of the offered rows that `wanted` names, each by id, by its whole label or by words of its label."""
     out = []
     for tok in [x.strip() for x in str(wanted).split(',') if x.strip()]:
         key = tok.lower().removeprefix('0x')
         words = set(re.findall(r'\w+', key))
-        hit = [x for x in offer if x['id'] == key] or [
+        hit = [x for x in offer if x['id'] == key] or [x for x in offer if x['label'].lower() == key] or [
             x for x in offer if words and words <= set(re.findall(r'\w+', x['label'].lower()))]
         if len(hit) != 1:
-            names = '; '.join(f'{x["id"]} {x["label"]}' for x in (hit or offer))
+            rows = hit or offer
+            names = '; '.join(f'{x["id"]} {x["label"]}' for x in rows[:10])
+            if len(rows) > 10:
+                names += f'; and {len(rows) - 10} more'
             raise Stop(f'{"More than one" if hit else "No"} {what} matches "{tok}": {names}.',
                        fix=f'Pick one id from: {listing}', code='bad_args')
         if hit[0]['id'] not in out:
@@ -508,12 +522,12 @@ def _who(who):
 
 
 def build_eyes_edit(who, kit):
-    """Save Garage 1.66.0 'eyeColour': the character's eye kit swapped, with its drawing data in an empty cache slot."""
+    """Save Garage 1.68.0 'eyeColour': the character's eye kit swapped, with its drawing data in an empty cache slot."""
     return {'eyeColour': {'experimental': True, who: {'kit': kit}}}
 
 
 def build_npcwear_edit(who, kits):
-    """Save Garage 1.66.0 'npcWear': NPC-only pieces on the outfit the character has on, with their drawing data."""
+    """Save Garage 1.68.0 'npcWear': NPC-only pieces on the outfit the character has on, with their drawing data."""
     return {'npcWear': {'experimental': True, who: {'kits': [[k, '44e21c90'] for k in kits]}}}
 
 
