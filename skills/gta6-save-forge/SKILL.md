@@ -38,6 +38,7 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 
 - Browse the NPC looks: `gta6forge looks list [--who lucia|jason] [--category confirmed|nudist|club_beach|story|own|ambient] [--query "..."]`
   - `confirmed` (console-tested): `mandy`, `vicki`, `tal_sr` (Sexyy Red), `valentina`, `nicole`, `andrea` (Lucia); `hitman` (Niko Bellic), `drequan` (Jason).
+  - Ids `cm_...` (Save Garage 1.69.0, Lucia, `wholeBody: true` in `--json`): whole people with their own body and skin. Of the other looks, `faceOnly: true` marks those that bring a face and hair only.
   - `nudist` includes female nudist NPCs (`ped_5238feaf`, `ped_90e5d421`, etc.).
 - List every body slider: `gta6forge looks sliders [--cat chest|butt_hips|thighs|muscle|weight|other]`
 - Swap playermodel and/or apply body sliders (the own look is kept in `workspace/look-backups/` before the first swap):
@@ -52,6 +53,7 @@ Start with the CLI, not this page: `gta6forge guide` (every command, one line ea
 - List a look's own clothes (NPC-only pieces included) and wear them:
   `gta6forge looks closet --preset vicki [--part outfit|body|face|hair]` / `gta6forge looks dress --who lucia --preset vicki [--ids id:state,...] [--file ... | --cloud]`
   - NPC-only garments are refused by default (`save_npc_only`). `dress --force` (1.63.1) writes them into the worn record anyway and `--wear` (1.64.0, implies `--force`) also marks owned ones worn so they load on; look pieces (an NPC's head, hair, skin) are declined and named in the log. Not console-tested: the game may not draw them.
+  - `dress --preset <look> --as-outfit` (Save Garage 1.69.0, experimental): the clothes made for that character over any look or the character's own; needs no `--force`, leaves out and names what the game cannot draw. A second one takes the first off. Use it for a whole outfit, `npc-wear` for single pieces.
 - Eye colour: `gta6forge looks eyes --who lucia|jason [--colour <id|name>]`; other characters' clothes, chains and badges with their drawing data: `gta6forge looks npc-wear --who lucia|jason [--query "<words>"] [--piece "<id|name>,..."]`. Without a value they list what the installed Save Garage offers (1.68.0+; over 2000 pieces each, 20 shown, `curated: true` = Save Garage's hand-picked set, not a console proof). Prefer `npc-wear` over `dress --force` for a piece it lists: `--force` adds no drawing data. `npc-wear` goes on the active outfit only. `save_no_cache_room`: the character's render slots are full (a look swap fills them), so nothing can be added to that save. Not console-tested here; blue eyes were seen on a PS5 by players.
 - `looks apply --preset mandy --no-hand-mark` (1.67.0): Mandy without the make-up decal that shows on the right hand.
 - `looks list --json` carries `coverage` per look (face/hair/body: `full|partial|none`). `hair: partial` is nearly always only the hair colour falling back to the character's own (Andrea, console-confirmed, has it): set the colour with `salon barber`. `hair: none` means the hairstyle's pieces have no drawing data.

@@ -268,6 +268,9 @@ def build_parser():
                    help='experimental (1.63.1): let NPC-only / other-body pieces through (they may not render)')
     p.add_argument('--wear', action='store_true',
                    help='experimental (1.64.0): also load forced pieces on when the save opens (implies --force)')
+    p.add_argument('--as-outfit', action='store_true',
+                   help='experimental (1.69.0): the clothes made for the --preset look, over any look or your own; '
+                        'pieces the game cannot draw are left out and named')
     _add_target_flags(p)
 
     p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.68.0)')

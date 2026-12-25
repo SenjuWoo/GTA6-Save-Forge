@@ -398,18 +398,25 @@ def _summarize_inspection(d):
 
 
 # ------------------------------------------------------------------ 3. looks (playermodels, sliders, npcDress, mmChar)
-def _looks_backup_hook(who):
+def _looks_backup_hook(who, outfit=None, out=None):
     """Keep the character's own look before a look edit, the copy Save Garage's "Put back" writes byte for byte.
 
     Save Garage gives that copy ('own' in /api/items' charLooks) only while the character wears their own look, so the
-    first swap keeps it and later swaps leave the kept one alone.
+    first swap keeps it and later swaps leave the kept one alone. Clothes put on by "dress --as-outfit" (outfit) are no
+    swap to Save Garage: this forge remembers them, and a save that still wears them keeps the copy made before.
     """
     def hook(e, file, save_name):
+        p = None
         try:
             got = e.get('/api/items?file=' + urllib.parse.quote(file)) or {}
             ch = ((got.get('charLooks') or {}).get('characters') or {}).get(who) or {}
             own = ch.get('own')
-            if own:
+            dressed = looks.dressed_copy(who, save_name, own) if own else None
+            if dressed:
+                p = dressed
+                looks.use_look_backup(who, dressed)
+                say(f'  {who.title()} still wears an outfit put on before: the look kept before it stays the restore copy')
+            elif own:
                 p = looks.save_look_backup(save_name, who, own)
                 if p:
                     say(f'  Saved look restore backup -> {p.name}')
@@ -417,6 +424,10 @@ def _looks_backup_hook(who):
                 say(f'  {who.title()} wears the "{ch.get("now")}" look already: the look kept before the first swap stays the restore copy')
         except Exception as x:
             say(f'  Look backup skipped ({type(x).__name__}); "looks restore" can still write the look the game gives.')
+        if outfit:
+            # a local save is written to another file, which the next edit may start from
+            looks.remember_put_on(who, (save_name, Path(out).name if out else save_name + '-edited'), outfit['pieces'],
+                                  p and p.name)
     return hook
 
 
@@ -630,6 +641,7 @@ def cmd_looks(a):
             lines.append('Wear them on the swapped character (works when the look hides them from the wardrobe):')
             lines.append(f'  gta6forge looks dress --who {who} --preset {a.preset} --cloud --saves <slot> --yes')
             lines.append(f'  # or a subset: --ids {ids}')
+            lines.append('  # the whole outfit over any look, or none: --as-outfit (Save Garage 1.69.0)')
             lines.append('  # NPC-only pieces: add --force (and --wear to load them on); they may not render')
         return {'ok': True, 'preset': a.preset, 'who': who, 'part': a.part, 'items': items,
                 'dressIds': ids, 'lines': lines}
@@ -640,6 +652,29 @@ def cmd_looks(a):
         preset = getattr(a, 'preset', None)
         ids = a.ids
         force, wear = bool(getattr(a, 'force', False)), bool(getattr(a, 'wear', False))
+        if getattr(a, 'as_outfit', False):
+            if not preset or ids or force or wear:
+                raise Stop('--as-outfit goes with --preset alone.',
+                           fix='Use: looks dress --who lucia --preset cm_k13 --as-outfit', code='bad_args')
+            got = looks.look_outfit(preset, who)
+            changes = [f'Put on the clothes made for "{preset}": {len(got["custom"])} piece(s): '
+                       + ', '.join(x['hash'] for x in got['custom'])]
+            edit = looks.build_look_outfit_edit(who, got)
+            drop = ((edit.get('mmChar') or {}).get(who) or {}).get('drop')
+            if drop:
+                changes.append(f'Take off what is still worn of an outfit put on before ({len(drop)} piece(s) known)')
+            if got['missing']:
+                changes.append('Left out, the game has no drawing data for them: ' + ', '.join(got['missing']))
+            return apply_patch(
+                edit, file_path=a.file, out_path=a.out, cloud=a.cloud,
+                saves=a.saves, dry_run=a.dry_run, yes=a.yes, wait=a.wait, category='playermodels', summary=changes,
+                evidence='experimental-untested',
+                expect=['Works over any look and over the character\'s own: the character\'s own garments come off where the '
+                        'outfit brings one for that part of the body, and stay in the wardrobe.',
+                        'Not tested on a console as a whole outfit yet. Undo: gta6forge looks restore --who ' + who,
+                        'RELOAD the save to see it: Load Game on the edited slot.'],
+                pre_hook=_looks_backup_hook(who, got, a.out),
+                backup_note=f'Own look kept in workspace/look-backups/{who}-latest.json before the first swap; undo with: gta6forge looks restore --who {who}')
         if force or wear:
             sg.needs('1.64.0' if wear else '1.63.1', 'Forcing NPC-only pieces' + (' on load (--wear)' if wear else ' (--force)'))
         if preset and not ids:

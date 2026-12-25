@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sys
 import tempfile
 import unittest
@@ -343,6 +344,35 @@ class LooksAndSaveOps(Env):
         self.assertEqual(looks.load_look_backup('lucia')[0], own)
         self.assertEqual(saveops._summarize_inspection({'charlooks': {'characters': {'lucia': {'now': 'vicki'}}}})['playermodels'],
                          'lucia=vicki')
+
+    def test_a_second_outfit_never_replaces_the_kept_own_look(self):
+        def own(*kits):
+            return {'now': 'own', 'own': {'records': {'3db5f65a': [['11223344', '44e21c90']],
+                                                      looks.WORN: [[k, '44e21c90'] for k in kits]}, 'size': 99}}
+
+        class E:
+            def __init__(self, ch):
+                self.ch = ch
+
+            def get(self, path):
+                return {'charLooks': {'characters': {'lucia': self.ch}}}
+
+        def edit(ch, save='SARC0002', outfit=None, out=None):
+            saveops._looks_backup_hook('lucia', outfit, out)(E(ch), 'f', save)
+            return looks.load_look_backup('lucia')[0]
+        a, b = {'pieces': [['aaaaaaaa', ['s1']], ['00000001', ['s2']]]}, {'pieces': [['bbbbbbbb', ['s1']]]}
+        first = own('00000001', '00000002')                      # 00000001 is hers and part of outfit A too
+        self.assertEqual(edit(first, outfit=a), first['own'])
+        self.assertEqual(edit(own('00000001', 'aaaaaaaa'), 'SARC0002-edited', outfit=b, out='x/next'), first['own'])
+        self.assertEqual(edit(own('00000001', 'bbbbbbbb'), 'next'), first['own'])      # any later look edit
+        gone = own('00000001')                                    # no worn record at all: nothing better to keep
+        del gone['own']['records'][looks.WORN]
+        self.assertEqual(edit(gone, 'next'), first['own'])
+        other = own('00000007')                                   # another save is copied, then this one's copy comes back
+        self.assertEqual(edit(other, 'SARC0003'), other['own'])
+        self.assertEqual(edit(own('bbbbbbbb'), 'next'), first['own'])
+        changed = own('00000001', '00000005')                     # the outfit is off again: a new copy
+        self.assertEqual(edit(changed, 'next'), changed['own'])
 
     def test_save_garage_164_builders(self):
         e = looks.build_charlooks_edit('lucia', preset='vicki', parts=['face', 'hair'], own_skin=True, redraw=True)
@@ -812,6 +842,77 @@ class AgentContract(Env):
         (home / 'engine' / 'app.py').write_text("VERSION = '1.62.0'\n", 'utf-8')
         code, out, _ = self.run_raw('looks', 'reset-sliders', '--dry-run', '--json')
         self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
+
+    def test_library_looks_beside_the_presets_are_offered(self):
+        # 1.69.0 keeps 105 whole looks beside its presets, their clothes under 'npcOutfit'; a look with nothing to write
+        # is off its list. Older versions have neither function.
+        home = LooksAndSaveOps._fake_sg_home(self)
+        eng = home / 'engine'
+        old = ("def _presets():\n"
+               "    return {('lucia', 'own'): {'name': 'Lucia'},\n"
+               "            ('lucia', 'vicki'): {'name': 'Vicki', 'confirmed': True, 'outfit': [['aaaaaaaa', '44e21c90']]},\n"
+               "            ('jason', 'alien'): {'name': 'Alien', 'gen': True, 'rawworn': True}}\n")
+        new = old + ("def library():\n"
+                     "    return {('lucia', 'cm_k13'): {'name': 'Baddie (look 0)', 'gen': True, 'library': True,\n"
+                     "                                  'aka': 'Jack of Hearts', 'outfit': [],\n"
+                     "                                  'npcOutfit': [['28d00594', '44e21c90']]},\n"
+                     "            ('lucia', 'vicki'): {'name': 'not this one'}}\n"
+                     "def empty(p):\n"
+                     "    return bool(p.get('rawworn') and not p.get('worn') and not p.get('outfit'))\n")
+        os.environ['SAVEGARAGE_HOME'] = str(home)
+        self.addCleanup(lambda: sys.modules.pop('charlooks', None))
+
+        def ids(version, engine):
+            sys.modules.pop('charlooks', None)
+            (eng / 'app.py').write_text(f"VERSION = '{version}'\n", 'utf-8')
+            (eng / 'charlooks.py').write_text(engine, 'utf-8')
+            shutil.rmtree(eng / '__pycache__', ignore_errors=True)
+            return {x['id']: x for x in looks.catalogue(refresh=True, limit=None)}
+
+        self.assertEqual(set(ids('1.68.0', old)), {'own', 'vicki', 'alien'})
+        got = ids('1.69.0', new)
+        self.assertEqual(set(got), {'own', 'vicki', 'cm_k13'})
+        self.assertEqual(got['vicki']['name'], 'Vicki')
+        self.assertTrue(got['cm_k13']['wholeBody'])
+        self.assertFalse(got['cm_k13']['confirmed'])
+        self.assertIn('not tested', got['cm_k13']['note'])
+        self.assertEqual([x['id'] for x in looks.catalogue(query='hearts')], ['cm_k13'])
+        self.assertIsNone(looks.check_look('cm_k13'))
+        self.assertEqual([x['id'] for x in looks.closet('cm_k13')], ['28d00594'])
+        self.assertEqual([x['id'] for x in looks.closet('vicki')], ['aaaaaaaa'])
+        # 1.69.0's own route for the clothes made for a character: no NPC look needed, missing pieces named
+        (eng / 'npcoutfits.py').write_text(
+            "def of(p):\n"
+            "    kits = p.get('outfit') or p.get('npcOutfit')\n"
+            "    return [{'id': 'own', 'custom': [{'part': 'piece', 'hash': kits[0][0]}], 'missing': ['top']}] if kits else []\n"
+            "AREAS = {'top': ('s1', 's9'), 'bra': ('s1',), 'hat': ('s5',)}\n"
+            "def covers(kit, slot=None):\n"
+            "    return {'28d00594': 'top', 'aaaaaaaa': 'bra'}.get(kit)\n", 'utf-8')
+        self.addCleanup(lambda: sys.modules.pop('npcoutfits', None))
+
+        def dress(*args):
+            code, out, _ = self.run_raw('looks', 'dress', *args, '--dry-run', '--json')
+            return code, json.loads(out)
+
+        code, d = dress('--preset', 'cm_k13', '--as-outfit')
+        self.assertEqual((code, d['whatYouGet']['edit']), (0, {'charLooks': {'experimental': True, 'lucia': {
+            'custom': [{'part': 'piece', 'hash': '28d00594'}], 'bare': True}}}))
+        self.assertTrue(any('drawing data' in x and 'top' in x for x in d['whatYouGet']['changes']))
+        # a second outfit takes off what the first one has on the same part of the body, or on an unknown one
+        looks.remember_put_on('lucia', ('SARC0001',), [['aaaaaaaa', ['s1']], ['bbbbbbbb', ['s5']], ['cccccccc', []]])
+        code, d = dress('--preset', 'cm_k13', '--as-outfit')
+        self.assertEqual(d['whatYouGet']['edit']['mmChar'], {'experimental': True, 'lucia': {'drop': ['aaaaaaaa', 'cccccccc']}})
+        self.assertTrue(any('put on before (2 ' in x for x in d['whatYouGet']['changes']))
+        looks.remember_put_on('lucia', ('SARC0001',), [['28d00594', ['s1', 's9']]])
+        self.assertEqual(looks.put_on('lucia')['SARC0001']['pieces'], [['28d00594', ['s1', 's9']], ['bbbbbbbb', ['s5']]])
+        for args, code in ((('--preset', 'own', '--as-outfit'), 'no_outfit'), (('--preset', 'nobody', '--as-outfit'), 'unknown_look'),
+                           (('--ids', '28d00594', '--as-outfit'), 'bad_args'),
+                           (('--preset', 'cm_k13', '--as-outfit', '--force'), 'bad_args')):
+            self.assertEqual(dress(*args)[1]['code'], code, args)
+        ids('1.68.0', old)
+        self.assertEqual(dress('--preset', 'vicki', '--as-outfit')[1]['code'], 'save_garage_too_old')
+        code, out, _ = self.run_raw('looks', 'apply', '--preset', 'cm_k13', '--dry-run', '--json')   # not "unknown look"
+        self.assertEqual(json.loads(out)['code'], 'save_garage_too_old')
 
     def test_npc_wear_list_stays_small_with_thousands_of_pieces(self):
         # 1.68.0 offers over 2000 pieces per character; its hand-picked few come first

@@ -62,7 +62,7 @@ and **Undo (`restore`)** puts them back.
 Save Garage supports two ways to change how Lucia or Jason looks:
 
 1. **Character Looks (`charLooks` — console-confirmed method):** Keeps `PlayerPed` intact and writes the target NPC's face, hair, body, and/or outfit into the character's look records and worn cache.
-   - Browse every look in Save Garage's live catalogue by category: `gta6forge looks list --who lucia --category confirmed` (Mandy, Vicki, Sexyy Red, Valentina, Nicole, Andrea) or `--category nudist` / `club_beach` / `story` / `ambient`, or `--who jason --query niko`.
+   - Browse every look in Save Garage's live catalogue by category: `gta6forge looks list --who lucia --category confirmed` (Mandy, Vicki, Sexyy Red, Valentina, Nicole, Andrea) or `--category nudist` / `club_beach` / `story` / `ambient`, or `--who jason --query niko`. Save Garage 1.69.0 adds 105 whole people for Lucia, body and skin included (ids `cm_...`, `wholeBody` in `--json`).
    - Combine with any of the **body sliders** (`gta6forge looks sliders`):
      ```powershell
      gta6forge looks apply --who lucia --preset mandy --slider chest-volume=0.6 --slider butt-shape=0.9 --dry-run
@@ -76,6 +76,7 @@ Save Garage supports two ways to change how Lucia or Jason looks:
    - **Other characters' clothes, chains and badges that can draw in game:** `gta6forge looks npc-wear --who lucia|jason` lists them (over 2000 each; Save Garage's hand-picked ones come first), `--query "bikini vicki"` searches, `--piece "roxy gold"` puts them on the outfit the character has on, together with the drawing data the game needs (Save Garage 1.68.0, experimental). A save has at most ten free render slots per character; a look swap can fill them, and Save Garage then answers `no_cache_room`.
    - **Mandy without the mark on her right hand:** `looks apply --preset mandy --no-hand-mark` (Save Garage 1.67.0, experimental).
    - Dress an active NPC look directly without stripping its look pieces: `gta6forge looks dress --who lucia --ids <id1,id2>`. NPC-only pieces: add `--force` (Save Garage 1.63.1) and `--wear` to have them load on (1.64.0); both experimental, the game may not draw them on the player body.
+   - The clothes made for a character, over any look or your own: `gta6forge looks dress --who lucia --preset vicki --as-outfit --dry-run` (Save Garage 1.69.0, experimental). Pieces the game cannot draw are left out and named.
    - **Resolve the slot first.** The game loads the newest manual save, so a new save made in game moves the target and later writes to the old slot look like nothing happened. `gta6forge saves` lists them; pass the newest slot plus its autosave. An autosave that already matches answers `no_change` and stops the batch — send the remaining slot on its own.
    - Tested order on Lucia, with salon hair and make-up: **Andrea > Mandy > Vicki**. Andrea is `faceOnly` (no skin seam), Mandy is a full face/hair/body swap, and Vicki needs `body` in the parts or the head/body tones disagree. Full write-up: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 2. **Character Glitches (`mmChar` — experimental):** Add or drop any raw look-kit hash (`looks glitch-catalog`) or swap the `PlayerPed` hash directly (`looks glitch --model cs_vicki`). Marked `experimental-untested` in every preview.

@@ -87,6 +87,11 @@ expected); nothing below has been loaded in game yet.
   a PS5 for blue (Save Garage's release notes).
 - `looks apply --preset mandy --no-hand-mark` (1.67.0): the engine's own validators accept the edit; not written to a save.
 - `looks dress --force --wear`: NPC-only pieces forced into the worn record.
+- The 105 whole looks of Save Garage 1.69.0 (`cm_*`, body included) and `looks dress --as-outfit`: written by the real
+  1.69.1 engine to save copies, read back and restored. The players who collected the looks report them working.
+  `dress --force` with all clothes of `cm_k13` at once ends in `save_verify_failed` and writes nothing, though each piece
+  alone goes on; `--as-outfit` puts on the six pieces the game can draw.
+- Vicki since 1.69.0: her tattoos are written after her skin (reports of a bare or sunburnt Vicki before).
 - `install --layer`: two pieces at one wardrobe slot; without it Save Garage refuses `slot_clash`.
 
 ## Community looks that work

@@ -88,7 +88,7 @@ def _classify_look(pid, name, model, is_gen, is_confirmed):
 
 
 # bump when a catalogue entry gains fields, so an older cache file is read again from Save Garage
-CACHE_SCHEMA = 3
+CACHE_SCHEMA = 4
 
 
 def _looks_cache_path(version):
@@ -171,6 +171,19 @@ def pick_offer(offer, wanted, what, listing):
     return out
 
 
+LIBRARY_NOTE = 'Whole look collected by players (body and skin included); not tested on a console by Save Garage.'
+
+
+def _engine_looks(cl):
+    """{(who, id): look} as the app offers them: its presets, then the whole looks it keeps beside them (library(),
+    1.69.0). A look with nothing to write (empty(), 1.69.0) is left out, as the app leaves it out."""
+    library, empty = getattr(cl, 'library', None), getattr(cl, 'empty', None)
+    looks = dict(cl._presets())
+    for key, p in (library() if library else {}).items():
+        looks.setdefault(key, p)
+    return {k: p for k, p in looks.items() if not _engine_flag(empty, p)}
+
+
 def _load_charlooks_from_sg_engine(home):
     """Read every preset cleanly from Save Garage's engine/charlooks.py without modifying Save Garage."""
     eng_dir = str(home / 'engine')
@@ -179,7 +192,7 @@ def _load_charlooks_from_sg_engine(home):
         sys.path.insert(0, eng_dir)
     try:
         cl = importlib.import_module('charlooks')
-        raw = cl._presets()
+        raw = _engine_looks(cl)
         pc = getattr(cl, 'PLAYER_CONFIRMED', {}) or {}
         own_skin_ok = getattr(cl, 'own_skin_strips', None)          # 1.60.0 / 1.63.0: 'ownSkin' is accepted
         redraw = getattr(cl, 'REDRAW_ZONE1', {}) or {}              # 1.64.0: the experimental render redraw
@@ -193,7 +206,8 @@ def _load_charlooks_from_sg_engine(home):
             model = p.get('model') or ''
             cat = _classify_look(pid, name, model, is_gen, conf)
             pc_info = pc.get(pid) if isinstance(pc.get(pid), dict) else None
-            note = (pc_info.get('note') if pc_info else '') or p.get('note') or ''
+            whole = bool(p.get('library'))
+            note = (pc_info.get('note') if pc_info else '') or p.get('note') or (LIBRARY_NOTE if whole else '')
             out.append({
                 'id': pid,
                 'who': who,
@@ -209,6 +223,8 @@ def _load_charlooks_from_sg_engine(home):
                 'redraw': (who, pid) in redraw,
                 'addPieces': (who, pid) in recipe_pieces,
                 'faceOnly': bool(p.get('faceOnly')),
+                'wholeBody': whole,
+                'aka': p.get('aka') or '',
                 'coverage': _coverage(coverage, p),
                 'platform': (pc_info or {}).get('platform') or '',
             })
@@ -237,8 +253,10 @@ def _load_charlooks_via_api(e):
                 'confirmed': conf,
                 'evidence': 'console-confirmed' if conf else 'experimental-untested',
                 'hasOutfit': bool(p.get('outfit')),
-                'note': p.get('note') or '',
+                'note': p.get('note') or (LIBRARY_NOTE if p.get('fullBody') else ''),
                 'about': p.get('about') or '',
+                'wholeBody': bool(p.get('fullBody')),
+                'aka': p.get('aka') or '',
             })
     return out
 
@@ -271,7 +289,7 @@ def catalogue(refresh=False, e=None, who=None, category=None, query='', limit=50
         if cat_f and x['category'] != cat_f:
             continue
         if words:
-            hay = f'{x["id"]} {x["name"]} {x["model"]} {x["category"]} {x.get("note", "")}'.lower()
+            hay = f'{x["id"]} {x["name"]} {x["model"]} {x["category"]} {x.get("aka", "")} {x.get("note", "")}'.lower()
             if not all(w in hay for w in words):
                 continue
         out.append(x)
@@ -333,6 +351,8 @@ def check_look(preset):
                 'on the real write.')
     if key in ids:
         return None
+    if key.startswith('cm_'):
+        sg.needs('1.69.0', f'The look "{preset}"')
     near = difflib.get_close_matches(key, sorted(ids), n=5, cutoff=0.6)
     raise Stop(f'Unknown look "{preset}".' + (f' Close matches: {", ".join(near)}.' if near else ''),
                fix='Find the look id with "gta6forge looks list --query <words>".', code='unknown_look',
@@ -514,6 +534,52 @@ def load_look_backup(who, path=None):
     return restore, p
 
 
+WORN = '9d26590d'                                 # the worn-clothes record in Save Garage's copy of the own look
+
+
+def put_on(who):
+    """{save name: {'pieces': [[hash, [body slot, ...]], ...], 'copy': look copy or None}}: the clothes "dress --as-outfit"
+    wrote into each save. Save Garage's page remembers the same in the browser: in the save itself a piece of an earlier
+    outfit can't be told from the character's own clothes."""
+    p = backup_dir() / f'{_who(who)}-put-on.json'
+    try:
+        data = load_json(p) if p.is_file() else {}
+    except (OSError, ValueError):
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def comes_off(piece, pieces):
+    """Whether an earlier outfit's piece comes off for a new one: the new one covers the same part of the body, or the
+    piece's part is unknown. One it brings nothing for stays, so a top alone never leaves the legs bare."""
+    return piece[0] not in {h for h, _ in pieces} and (not piece[1] or bool({s for _, x in pieces for s in x} & set(piece[1])))
+
+
+def remember_put_on(who, names, pieces, copy=None):
+    data = put_on(who)
+    old = next((data[n] for n in names if n in data), {})
+    new = {h for h, _ in pieces}
+    entry = {'pieces': pieces + [x for x in old.get('pieces') or [] if x[0] not in new and not comes_off(x, pieces)],
+             'copy': copy or old.get('copy')}
+    data.update({n: entry for n in names})
+    write_json(backup_dir() / f'{_who(who)}-put-on.json', data)
+
+
+def dressed_copy(who, save_name, own):
+    """The look copy kept before an outfit that is still on in this save, else None (then 'own' is worth a new copy)."""
+    entry = put_on(who).get(save_name) or {}
+    p = backup_dir() / str(entry.get('copy') or '-')
+    if not p.is_file():
+        return None
+    before = {k for k, _ in ((load_json(p).get('restore') or {}).get('records') or {}).get(WORN) or []}
+    now = (own.get('records') or {}).get(WORN)
+    return p if now is None or {k for k, _ in now} & ({h for h, _ in entry['pieces']} - before) else None
+
+
+def use_look_backup(who, path):
+    write_json(backup_dir() / f'{_who(who)}-latest.json', load_json(path))
+
+
 def _who(who):
     who = (who or 'lucia').lower()
     if who not in WHO:
@@ -620,7 +686,7 @@ def closet(preset, who='lucia', part='outfit'):
         sys.path.insert(0, eng_dir)
     try:
         cl = importlib.import_module('charlooks')
-        presets = cl._presets()
+        presets = _engine_looks(cl)
         rec = presets.get(key) or presets.get((('jason' if key[0] == 'lucia' else 'lucia'), key[1]))
         if not rec:
             raise Stop(f'Unknown look "{preset}" for {key[0]}.',
@@ -630,7 +696,8 @@ def closet(preset, who='lucia', part='outfit'):
         except Exception:
             G = None
         out = []
-        for gid, st in (rec.get(part) or []):
+        # a library look's clothes are listed beside the look, not in it (1.69.0)
+        for gid, st in (rec.get(part) or (rec.get('npcOutfit') if part == 'outfit' else None) or []):
             label = ''
             if G is not None:
                 try:
@@ -642,6 +709,46 @@ def closet(preset, who='lucia', part='outfit'):
     finally:
         if added and eng_dir in sys.path:
             sys.path.remove(eng_dir)
+
+
+def look_outfit(preset, who='lucia'):
+    """The clothes made for a look's character, as Save Garage's own route puts them on (npcoutfits, 1.69.0):
+    {'custom': [entry], 'missing': [kind of each garment without drawing data], 'pieces': [[hash, [body slot it covers]]]}.
+    Stops when the look brings none."""
+    key = (str(who or 'lucia').lower(), str(preset or '').strip().lower())
+    sg.needs('1.69.0', 'The clothes made for a character (--as-outfit)')
+    eng_dir = str(sg.find_home() / 'engine')
+    added = eng_dir not in sys.path
+    if added:
+        sys.path.insert(0, eng_dir)
+    try:
+        rec = _engine_looks(importlib.import_module('charlooks')).get(key)
+        if not rec:
+            raise Stop(f'Unknown look "{preset}" for {key[0]}.', fix='Use "gta6forge looks list" to see the look ids.',
+                       code='unknown_look')
+        outfits = importlib.import_module('npcoutfits')
+        own = [x for x in outfits.of(rec) if x['id'] == 'own']
+        pieces = []
+        for x in own[0]['custom'] if own else []:
+            area = outfits.covers(x['hash'], x.get('slot'))
+            pieces.append([x['hash'], list(outfits.AREAS.get(area) or ([area] if area else []))])
+    finally:
+        if added and eng_dir in sys.path:
+            sys.path.remove(eng_dir)
+    if not own:
+        raise Stop(f'Look "{preset}" has no clothes that Save Garage can put on.',
+                   fix=f'See its pieces with "gta6forge looks closet --preset {preset}".', code='no_outfit')
+    return {'custom': own[0]['custom'], 'missing': own[0]['missing'], 'pieces': pieces}
+
+
+def build_look_outfit_edit(who, outfit):
+    """Put on the clothes made for a character (look_outfit, 1.69.0). 'bare': the character's own garments come off where
+    the outfit brings one for that part of the body; a part it has nothing for keeps what it has. 'bare' knows catalogue
+    clothes only, so the pieces of an outfit put on earlier are taken off by name ('drop')."""
+    who = _who(who)
+    edit = {'charLooks': {'experimental': True, who: {'custom': outfit['custom'], 'bare': True}}}
+    drop = sorted({x[0] for e in put_on(who).values() for x in e.get('pieces') or [] if comes_off(x, outfit['pieces'])})
+    return dict(edit, **build_mmchar_edit(who, drop=drop)) if drop else edit
 
 
 def build_npcdress_edit(who, kits, force=False, wear=False):

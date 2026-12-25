@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+Checked against Save Garage 1.69.1. On a copy of a story save it writes a look swap (Andrea), body sliders, a slider reset, an outfit preset, a bank edit and a health edit byte for byte as 1.68.0 does. The Vicki look differs on purpose: since 1.69.0 Save Garage writes her tattoos after her skin. Nothing new here has been loaded on a console by this project.
+
+- **105 whole people for Lucia, body included.** Save Garage 1.69.0 keeps them beside its other looks, where `looks list` did not see them and `looks apply` refused their ids. Both know them now: `looks list --query hostess` shows them, `wholeBody` marks them in the JSON output.
+- **`looks dress --preset <look> --as-outfit`** puts on the clothes made for a character, over any look or over Lucia's or Jason's own (Save Garage 1.69.0). Their own garments come off where the outfit has one for that part of the body; pieces the game has no drawing data for are left out and named. A second outfit takes the first one off, and `looks restore` brings back the clothes worn before the first.
+- `looks closet` lists the clothes of the new people too.
+- The look "Alien" is gone from the list, as in Save Garage: there was nothing in it to write.
+
 ## 0.12.0
 
 Checked against Save Garage 1.68.0. On a copy of a story save the 1.68.0 engine writes a look swap, a head swap that keeps the character's own skin, a slider reset, an outfit preset, a bank edit and a health edit byte for byte as 1.64.0 does. `looks eyes` and `looks npc-wear` were written by the real engine to save copies and read back; neither has been loaded on a console by this project.

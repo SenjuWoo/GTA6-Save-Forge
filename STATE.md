@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Version: 0.12.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.13.0 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
@@ -8,7 +8,21 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 - Published: v0.12.0 on `71f0a35` (`ci` with 80 tests and `CodeQL` green, alerts 0, assets match SHA256SUMS and the
   release digests, installed here, both `skill` checks OK).
-- Save Garage 1.68.0 checked with `SAVEGARAGE_HOME` on its checksum-verified Windows zip (sha256 863a24c9...) and a
+- Save Garage 1.69.1 checked on its checksum-verified Windows zip (sha256 3f631c61...): `doctor --live` all OK (5445
+  garments, 52 outfits, 7045 items, 35 sliders), 1535 looks (105 of them the players' library). On a copy of `SARC0015` its output
+  equals 1.68.0's for `looks apply --preset andrea`, `--body thicc`, `reset-sliders`, `file`, `money set --kind bank` and
+  `world set --health full`; both Vicki edits differ (her skin and tattoo order, 1.69.0 release notes). `cm_k13` was
+  applied and read back, dressed with `--as-outfit` and restored: the worn records equal the ones before. Three outfits
+  one after another (`annabelle`, `cm_k13`, `hotel_widow`): each replaced the one before, and `looks restore` then gave
+  every look record of the start back.
+- What `--as-outfit` puts on is remembered per save in `look-backups/<who>-put-on.json`: Save Garage can't tell such
+  pieces from the character's own clothes, so without it a second outfit would stack on the first and the dressed
+  state would replace the kept own look. 666 of the 1055 outfits hold pieces without a slot, which Save Garage's own
+  'hashes' list would leave on; hence the mmChar 'drop' in the same edit.
+- **Comparing two versions: put `{"autoUpdate": false}` in `config.json` of each `SAVEGARAGE_DATA` first** and read
+  `VERSION` in `engine/app.py` before and after. Any command that starts the engine lets it update its own folder, and
+  the "old" copy then writes as the new version.
+- Save Garage 1.68.0 was checked with `SAVEGARAGE_HOME` on its checksum-verified Windows zip (sha256 863a24c9...) and a
   separate `SAVEGARAGE_DATA`: `doctor --live` all OK (5445 garments, 52 outfits, 7045 items, 35 sliders). On a copy of
   `SARC0015` its output is byte-identical to 1.64.0's for `looks apply --preset andrea`, `headswap vicki --skin own`,
   `reset-sliders`, `file` (default preset), `money set --kind bank` and `world set --health full`. `looks eyes` and
@@ -26,7 +40,9 @@ autosave, `gta6forge saves` first, Load Game after each send):
 3. `looks reset-sliders --who lucia`, then `looks apply --body thicc --fat 2` back.
 4. `make "<skirt>, <sarong>" --layer --save`, `install --preset my-outfits --layer`: does the game show the outfit?
 5. `looks dress --preset vicki --wear` over the Vicki look: do NPC-only pieces draw?
-6. `looks eyes --colour blue` and `looks npc-wear --piece "roxy gold"` (needs Save Garage 1.68.0 and a free render
+6. `looks apply --who lucia --preset cm_k13`, then `looks dress --who lucia --preset cm_k13 --as-outfit` (Save Garage
+   1.69.0): does her body change with the look, and do the clothes show?
+7. `looks eyes --colour blue` and `looks npc-wear --piece "roxy gold"` (needs Save Garage 1.68.0 and a free render
    slot: put Lucia back on her own look first, or test `--who jason --piece "gold chain"`): do they show?
 Record pass/fail in `docs/FINDINGS.md` (move lines out of "Not yet console-tested") and `known-limits.json`.
 
