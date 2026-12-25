@@ -6,8 +6,8 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
-- Published: v0.12.0 on `71f0a35` (`ci` with 80 tests and `CodeQL` green, alerts 0, assets match SHA256SUMS and the
-  release digests, installed here, both `skill` checks OK).
+- Published: v0.13.0 on `fb3701f` (`ci` with 82 tests and `CodeQL` green, alerts 0, assets match the release digests,
+  installed here, both `skill` checks OK). Rollback: v0.12.0 on `71f0a35`.
 - Save Garage 1.69.1 checked on its checksum-verified Windows zip (sha256 3f631c61...): `doctor --live` all OK (5445
   garments, 52 outfits, 7045 items, 35 sliders), 1535 looks (105 of them the players' library). On a copy of `SARC0015` its output
   equals 1.68.0's for `looks apply --preset andrea`, `--body thicc`, `reset-sliders`, `file`, `money set --kind bank` and
