@@ -128,6 +128,23 @@ def _open_read_target(file_path=None, cloud=False):
     return 'local', src
 
 
+def _pick_save(a, slots, saves):
+    """The one cloud save a read command answers from: --save, else the newest. The answer names it."""
+    names = [sg.slot_name(x['file']) for x in slots]
+    want = getattr(a, 'save', None)
+    if want:
+        hits = sorted(sg.resolve_saves(want, slots, saves))
+        if len(hits) > 1:
+            raise Stop(f'--save {want} matches {len(hits)} saves: {", ".join(hits)}.', fix='name one of them', code='bad_args')
+        pick = hits[0] if hits else None
+    else:
+        pick = max((k for k in saves if k in names), key=lambda k: str(saves[k].get('savedAt')), default=None)
+    if pick not in names:
+        raise Stop(f'No cloud save {want or ""}'.strip() + '.', fix='gta6forge saves lists them', code='no_save')
+    a.answered_from = sg.save_label(pick, saves)
+    return pick
+
+
 def _left_out(job, name):
     """What the engine's log says it left out of one save's patch. Stops when that is a look part the edit asked for:
     since 1.68.0 the engine saves the other edits without it and calls the job done."""
@@ -335,10 +352,7 @@ def cmd_inspect(a):
     with sg.Engine() as e:
         if mode == 'cloud':
             sel, slots, saves = sg.xbox_open(e)
-            if getattr(a, 'save', None):
-                pick = sorted(sg.resolve_saves(a.save, slots, saves))[0]
-            else:
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+            pick = _pick_save(a, slots, saves)
             sl = next((x for x in slots if sg.slot_name(x['file']) == pick), None)
             if not sl:
                 raise Stop(f'No cloud save {pick}.', code='no_save')
@@ -736,7 +750,7 @@ def cmd_salon(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -798,7 +812,7 @@ def cmd_money(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 items = next((x.get('items') for x in e.state().get('slots') or [] if sg.slot_name(x['file']) == pick), [])
             else:
                 sel, _ = sg.open_local(e, src)
@@ -858,7 +872,7 @@ def cmd_world(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -877,10 +891,14 @@ def cmd_world(a):
 
     if act == 'set':
         raw_world = _json_arg(getattr(a, 'json_payload', None), getattr(a, 'patch_file', None), 'world JSON') or {}
+        if not isinstance(raw_world, dict):
+            raise Stop('The world JSON must be an object.', fix='{"health": 250}', code='bad_args')
         w = dict(raw_world)
         if getattr(a, 'time', None):
-            hh, mm = a.time.split(':', 1)
-            w['time'] = {'hour': int(hh), 'minute': int(mm)}
+            clock = re.fullmatch(r'(\d{1,2}):(\d{2})', a.time.strip())
+            if not clock or int(clock[1]) > 23 or int(clock[2]) > 59:
+                raise Stop(f'--time takes a 24-hour clock time, not {a.time!r}.', fix='--time 18:30', code='bad_args')
+            w['time'] = {'hour': int(clock[1]), 'minute': int(clock[2])}
         if getattr(a, 'health', None) is not None:
             w['health'] = 250.0 if str(a.health).lower() == 'full' else float(a.health)     # its page's Fill: 250, not 'full'
         if getattr(a, 'armour', None) is not None:
@@ -978,7 +996,7 @@ def cmd_weapons(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -1151,7 +1169,7 @@ def cmd_garage(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -1171,7 +1189,7 @@ def cmd_garage(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -1208,7 +1226,7 @@ def cmd_completion(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)
@@ -1258,7 +1276,7 @@ def cmd_raw(a):
         with sg.Engine() as e:
             if mode == 'cloud':
                 _, slots, saves = sg.xbox_open(e)
-                pick = max(saves, key=lambda k: str(saves[k].get('savedAt')), default=None)
+                pick = _pick_save(a, slots, saves)
                 file = next(x['file'] for x in slots if sg.slot_name(x['file']) == pick)
             else:
                 sel, file = sg.open_local(e, src)

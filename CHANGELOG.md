@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1
+
+- **Read commands answer from the save you name.** `salon`, `money`, `world`, `weapons`, `garage`, `completion` and `raw browse` took `--save` and then read the newest save. They now read the named one, refuse a name that does not exist, and say in `save` which one answered.
+- `world set --time` refuses a time that is not one (`noon`, `25:99`), and any value nobody checked gives a named error in the JSON answer instead of a Python traceback.
+
 ## 0.13.0
 
 Checked against Save Garage 1.69.1. On a copy of a story save it writes a look swap (Andrea), body sliders, a slider reset, an outfit preset, a bank edit and a health edit byte for byte as 1.68.0 does. The Vicki look differs on purpose: since 1.69.0 Save Garage writes her tattoos after her skin. Nothing new here has been loaded on a console by this project.

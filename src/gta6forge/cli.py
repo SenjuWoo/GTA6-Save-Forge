@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 
 from . import __version__, core
@@ -898,6 +899,8 @@ def main(argv=None):
         else:
             from . import commands
             r = getattr(commands, 'cmd_' + fn)(a)
+        if getattr(a, 'answered_from', None):
+            r.setdefault('save', a.answered_from)
         code = r.pop('exit', 0)
         if r.pop('_lines_human_only', False) and as_json:
             r.pop('lines', None)
@@ -912,3 +915,9 @@ def main(argv=None):
     except KeyboardInterrupt:
         core.emit({'ok': False, 'error': 'cancelled', 'code': 'cancelled'}, as_json)
         return 130
+    except (TypeError, ValueError, AttributeError, KeyError, IndexError, StopIteration) as exc:
+        # A value nobody checked: one named answer, not a traceback in place of the JSON.
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        core.emit({'ok': False, 'error': f'{type(exc).__name__}: {exc}', 'code': 'internal',
+                   'fix': f'check the values given; the fault is in {Path(where.filename).name}:{where.lineno}'}, as_json)
+        return 2

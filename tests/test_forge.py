@@ -582,6 +582,34 @@ class Cli(Env):
         self.assertEqual((code, d['code']), (2, 'no_save_garage'))
 
 
+class PickSaveTests(unittest.TestCase):
+    """Read commands answered from the newest save whatever --save said."""
+    SLOTS = [{'file': 'sdimg_SAVEDATASARC0001'}, {'file': 'sdimg_SAVEDATASARC0002'}]
+    SAVES = {'SARC0001': {'savedAt': '2026-12-01', 'title': 'First'}, 'SARC0002': {'savedAt': '2026-12-20', 'title': 'Second'}}
+
+    def pick(self, save):
+        from types import SimpleNamespace
+        from gta6forge import saveops
+        a = SimpleNamespace(save=save)
+        return saveops._pick_save(a, self.SLOTS, self.SAVES), a
+
+    def test_the_named_save_or_the_newest(self):
+        self.assertEqual(self.pick('SARC0001')[0], 'SARC0001')
+        pick, a = self.pick(None)
+        self.assertEqual(pick, 'SARC0002')
+        self.assertIn('SARC0002', a.answered_from)
+
+    def test_a_save_that_is_not_there_is_refused(self):
+        from gta6forge.core import Stop
+        with self.assertRaises(Stop):
+            self.pick('SARC0099')
+
+    def test_no_reader_picks_the_newest_by_itself(self):
+        from gta6forge import saveops
+        text = Path(saveops.__file__).read_text(encoding='utf-8')
+        self.assertEqual(text.count("pick = max("), 1, 'a read command ignores --save')
+
+
 class FakeEngine:
     """Stands in for the Save Garage engine: any write or send fails the test."""
 
