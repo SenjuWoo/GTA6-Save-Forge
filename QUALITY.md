@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.13.1
-Commit: e40321561d88
+Commit: 7266f4edeb79
 Date: 2026-12-29
 Assessor: claude-opus-5-6; 0.13.0 checks Save Garage 1.69.1 (doctor --live, listings, the same edits written by 1.68.0 and 1.69.1 on copies of one save and compared byte for byte) and was reviewed independently, its four findings fixed; 0.12.0 checked Save Garage 1.68.0 (doctor --live, listings, real engine writes on save copies compared with 1.64.0 byte for byte); the independent verifier pass carries from 0.10.x; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
