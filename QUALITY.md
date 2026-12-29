@@ -4,15 +4,16 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.13.0
-Commit: d15989dc98ca
-Date: 2026-12-25
+Version: 0.13.1
+Commit: e40321561d88
+Date: 2026-12-29
 Assessor: claude-opus-5-6; 0.13.0 checks Save Garage 1.69.1 (doctor --live, listings, the same edits written by 1.68.0 and 1.69.1 on copies of one save and compared byte for byte) and was reviewed independently, its four findings fixed; 0.12.0 checked Save Garage 1.68.0 (doctor --live, listings, real engine writes on save copies compared with 1.64.0 byte for byte); the independent verifier pass carries from 0.10.x; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
 Bar: Save Garage's own desktop app (manual per-tab editing with its checks and backups), and an agent CLI that a fresh model can drive from one small listing
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Read commands honour `--save` (0.13.1) | 4 | cmd: `python tests/run_tests.py` 85 tests; eight readers went through one picker, and a test fails when a reader picks the newest save by itself. Not checked: the cloud with a signed-in Save Garage. |
 | Works as asked (every requested feature, end to end) | 4 | run: every 1.63-1.64 option (`headswap` both skins, `--redraw`, `reset-sliders`, `dress --force --wear`) written by the real 1.64.0 engine to a save copy and read back (`now: vicki`, 0 shape kits after reset); `install --dry-run` against the cloud: skirt+sarong refused `slot_clash` without `--layer`, accepted with it. Not loaded on a console yet (owner tests queued in STATE.md NEXT ACTION) |
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: `guide --json` 4474 bytes; each new option states its Save Garage version and console status in the dry run; refusals carry `fix` (slot_clash now names `--layer`) |
 | Robustness (errors, edge cases, bad input, other mods/apps) | 4 | run: an opt-in a look can't take stops `bad_args` before the engine starts; an older Save Garage stops `save_garage_too_old`; a look part the save can't take stops `part_not_applied` with nothing written (real 1.68.0 engine, mixed patch on a save copy); no Save Garage never blocks a dry run; verifier probed unknown ids, offline catalogue, `--wear` alone, Jason layer plans; run (0.13.0): three outfits with `--as-outfit` one after another on a save copy, each takes the one before off, the kept own look stays the first one, `looks restore` gives every look record back |

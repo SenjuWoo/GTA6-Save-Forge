@@ -1,5 +1,7 @@
 # STATE: GTA 6 Save Forge
 
+Latest change, 0.13.1 (2026-12-29): see the top of `CHANGELOG.md`; evidence in `QUALITY.md`. The open rows of the audit of that day are in the bundle's `PLAN.md` (T01).
+
 Version: 0.13.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
