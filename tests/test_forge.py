@@ -825,10 +825,10 @@ class AgentContract(Env):
         self.assertEqual((code, json.loads(out)['code']), (2, 'save_garage_too_old'))
 
     def test_eyes_npc_wear_and_hand_mark_dry_run(self):
-        # the lists come from the installed engine's own modules; the edits are the shapes 1.68.0 accepts
+        # the lists come from the installed engine's own modules; the edits are the shapes 1.70.0 accepts
         home = LooksAndSaveOps._fake_sg_home(self)
         eng = home / 'engine'
-        (eng / 'app.py').write_text("VERSION = '1.68.0'\n", 'utf-8')
+        (eng / 'app.py').write_text("VERSION = '1.70.0'\n", 'utf-8')
         (eng / 'eyecolour.py').write_text("EYE_COLOURS = {'lucia': [{'kit': '9b098d4e', 'label': 'Own eyes'},"
                                           " {'kit': '56fa904d', 'label': 'Blue (PS5)'}], 'jason': []}\n", 'utf-8')
         (eng / 'npcwear.py').write_text("PIECES = {'10591fb9': {'who': 'lucia', 'label': 'Roxy Gold chain'},"
@@ -858,6 +858,11 @@ class AgentContract(Env):
         for args in (('eyes', '--colour', 'blue'), ('npc-wear', '--piece', 'roxy gold')):
             code, d = run(*args, '--dry-run')
             self.assertEqual((code, d['code']), (2, 'save_garage_too_old'), args)
+        # up to 1.69.1 the worn outfit kept the old eyes and the game could show none; the pieces were fine
+        (eng / 'app.py').write_text("VERSION = '1.69.1'\n", 'utf-8')
+        code, d = run('eyes', '--colour', 'blue', '--dry-run')
+        self.assertEqual((code, d['code']), (2, 'save_garage_too_old'))
+        self.assertEqual(run('npc-wear', '--piece', 'roxy gold', '--dry-run')[0], 0)
         (eng / 'app.py').write_text("VERSION = '1.68.0'\n", 'utf-8')
         code, d = run('apply', '--preset', 'mandy', '--no-hand-mark', '--dry-run')
         self.assertIs(d['whatYouGet']['edit']['charLooks']['lucia']['omitMandyDecals'], True)

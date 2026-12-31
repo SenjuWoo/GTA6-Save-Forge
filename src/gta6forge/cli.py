@@ -274,7 +274,7 @@ def build_parser():
                         'pieces the game cannot draw are left out and named')
     _add_target_flags(p)
 
-    p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.68.0)')
+    p = lsub.add_parser('eyes', help='change eye colour; without --colour, list the colours (experimental, 1.70.0)')
     p.add_argument('--who', choices=['lucia', 'jason'], default='lucia')
     p.add_argument('--colour', help='id or name, e.g. blue')
     _add_target_flags(p)

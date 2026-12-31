@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.2
+
+Checked against Save Garage 1.70.0. On a copy of a story save it writes a slider reset, a bank edit, a health edit, a chain on Jason, the Niko look and one character's outfit byte for byte as 1.69.1 does. The other looks and the outfit preset differ on purpose: 1.70.0 writes more of the drawing data the game needs, a look's own hair colour among it. Nothing new here has been loaded on a console by this project.
+
+- **`looks eyes` now needs Save Garage 1.70.0.** Older versions put the new eyes into the look but left the outfit the character wears on the old ones, and the game could then show no eyeballs. On those versions the command stops with `save_garage_too_old` and a fix. If a save has this already, pick the colour again.
+- With Save Garage 1.70.0 `looks list` shows more people and hairstyles, and far more looks accept `--own-skin`.
+
 ## 0.13.1
 
 - **Read commands answer from the save you name.** `salon`, `money`, `world`, `weapons`, `garage`, `completion` and `raw browse` took `--save` and then read the newest save. They now read the named one, refuse a name that does not exist, and say in `save` which one answered.

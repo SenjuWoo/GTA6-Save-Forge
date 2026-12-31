@@ -1,8 +1,8 @@
 # STATE: GTA 6 Save Forge
 
-Latest change, 0.13.1 (2026-12-29): see the top of `CHANGELOG.md`; evidence in `QUALITY.md`. The open rows of the audit of that day are in the bundle's `PLAN.md` (T01).
+Latest change, 0.13.2 (2026-12-30, not released yet): see the top of `CHANGELOG.md`; evidence in `QUALITY.md`. The open rows of the audit of that day are in the bundle's `PLAN.md` (T01).
 
-Version: 0.13.1 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
+Version: 0.13.2 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
 Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh release list`.
 
@@ -11,6 +11,14 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 - Published: v0.13.1 on `7266f4e` (`ci` run 52627495848 and `CodeQL` 52627495785 green, release run 52627967276, alerts
   0, assets match the release digests, win64 zip sha256 `5a2f42f69adea44c64311bcfaa58d81832b81d87d12d3eaa9e32ffadc99c5d43`,
   installed here, `doctor` all OK). Rollback: v0.13.0 on `fb3701f`.
+- Save Garage 1.70.0 checked on its checksum-verified Windows zip (sha256 30f34322...): `doctor --live` all OK (5445
+  garments, 52 outfits, 7045 items, 35 sliders), 708 looks for Lucia and 904 for Jason. On a copy of `SARC0015` its output
+  equals 1.69.1's for `reset-sliders`, `money set --kind bank`, `world set --health full`, `npc-wear` (Jason, gold chain),
+  `apply --preset hitman`, `apply --preset mandy --no-hand-mark`, `dress --preset annabelle --as-outfit` and, from her
+  own look, `--body thicc`. It differs, only in look records and render cache,
+  for the Andrea, Vicki, `cm_k13` and `ped_5238feaf` looks, `headswap --skin own`, `looks eyes`, `file` and an outfit put
+  on over another. The looks read back under their own names; from Lucia's own look, three outfits and `looks restore` gave
+  every look record back. Its new Velocity service stands behind GarlicSaves; the engine's Xbox cloud code never names it.
 - Save Garage 1.69.1 checked on its checksum-verified Windows zip (sha256 3f631c61...): `doctor --live` all OK (5445
   garments, 52 outfits, 7045 items, 35 sliders), 1535 looks (105 of them the players' library). On a copy of `SARC0015` its output
   equals 1.68.0's for `looks apply --preset andrea`, `--body thicc`, `reset-sliders`, `file`, `money set --kind bank` and
@@ -45,7 +53,7 @@ autosave, `gta6forge saves` first, Load Game after each send):
 5. `looks dress --preset vicki --wear` over the Vicki look: do NPC-only pieces draw?
 6. `looks apply --who lucia --preset cm_k13`, then `looks dress --who lucia --preset cm_k13 --as-outfit` (Save Garage
    1.69.0): does her body change with the look, and do the clothes show?
-7. `looks eyes --colour blue` and `looks npc-wear --piece "roxy gold"` (needs Save Garage 1.68.0 and a free render
+7. `looks eyes --colour blue` and `looks npc-wear --piece "roxy gold"` (eyes: Save Garage 1.70.0; both need a free render
    slot: put Lucia back on her own look first, or test `--who jason --piece "gold chain"`): do they show?
 Record pass/fail in `docs/FINDINGS.md` (move lines out of "Not yet console-tested") and `known-limits.json`.
 

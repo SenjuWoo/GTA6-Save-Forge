@@ -588,7 +588,8 @@ def _who(who):
 
 
 def build_eyes_edit(who, kit):
-    """Save Garage 1.68.0 'eyeColour': the character's eye kit swapped, with its drawing data in an empty cache slot."""
+    """Save Garage 'eyeColour' (1.70.0): the character's eye kit swapped in the look and in the outfit it wears, with
+    its drawing data in the render cache."""
     return {'eyeColour': {'experimental': True, who: {'kit': kit}}}
 
 

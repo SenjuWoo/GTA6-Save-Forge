@@ -617,8 +617,10 @@ def cmd_looks(a):
         who = (a.who or 'lucia').lower()
         eyes = act == 'eyes'
         what, wanted = ('eye colour', a.colour) if eyes else ('piece', a.piece)
-        # 1.66.0 and 1.67.0 list both but drop the edit on its way to the save (no_change)
-        sg.needs('1.68.0', 'Changing the eye colour' if eyes else 'Wearing NPC pieces with their drawing data')
+        # 1.66.0 and 1.67.0 list both but drop the edit on its way to the save (no_change). Up to 1.69.1 the eyes went into
+        # the look but not into the outfit the character wears, and the game could show no eyeballs
+        sg.needs(*(('1.70.0', 'Changing the eye colour') if eyes else
+                   ('1.68.0', 'Wearing NPC pieces with their drawing data')))
         offer = looks.engine_offer(*(('eyecolour', 'EYE_COLOURS') if eyes else ('npcwear', 'PIECES')), who)
         listing = f'gta6forge looks {act} --who {who}'
         if not wanted:

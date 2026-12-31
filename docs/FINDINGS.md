@@ -85,7 +85,12 @@ expected); nothing below has been loaded in game yet.
   used each. A save where Lucia wears a swapped look had 0 of 10 slots free and was refused `save_no_cache_room`.
   1.66.0 and 1.67.0 dropped both edits on the way to the save (`no_change`). Players report the eye-kit method worked on
   a PS5 for blue (Save Garage's release notes).
-- `looks apply --preset mandy --no-hand-mark` (1.67.0): the engine's own validators accept the edit; not written to a save.
+- `looks eyes` before Save Garage 1.70.0: on a save copy the 1.69.1 engine put the blue kit into the look records and left
+  `13d3d1c8` in the worn outfit; 1.70.0 writes both. Players had no eyeballs in the game that way (its release notes), so
+  the forge asks for 1.70.0.
+- Save Garage 1.70.0 also writes the hair colour a look brings (Andrea, `cm_k13`): read back from save copies, not seen in
+  the game yet.
+- `looks apply --preset mandy --no-hand-mark` (1.67.0): written to a save copy by the 1.69.1 and 1.70.0 engines, byte for byte the same.
 - `looks dress --force --wear`: NPC-only pieces forced into the worn record.
 - The 105 whole looks of Save Garage 1.69.0 (`cm_*`, body included) and `looks dress --as-outfit`: written by the real
   1.69.1 engine to save copies, read back and restored. The players who collected the looks report them working.
