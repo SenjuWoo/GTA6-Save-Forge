@@ -4,15 +4,16 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.13.1
-Commit: 7266f4edeb79
-Date: 2026-12-29
-Assessor: claude-opus-5-6; 0.13.0 checks Save Garage 1.69.1 (doctor --live, listings, the same edits written by 1.68.0 and 1.69.1 on copies of one save and compared byte for byte) and was reviewed independently, its four findings fixed; 0.12.0 checked Save Garage 1.68.0 (doctor --live, listings, real engine writes on save copies compared with 1.64.0 byte for byte); the independent verifier pass carries from 0.10.x; console results remain the owner's (STATE.md)
+Version: 0.13.2
+Commit: e5ef59e321dc
+Date: 2026-12-30
+Assessor: claude-opus-5-6; 0.13.2 checks Save Garage 1.70.0 (doctor --live, listings, the same edits written by 1.69.1 and 1.70.0 on copies of one save and compared), no independent review; 0.13.0 checks Save Garage 1.69.1 (doctor --live, listings, the same edits written by 1.68.0 and 1.69.1 on copies of one save and compared byte for byte) and was reviewed independently, its four findings fixed; 0.12.0 checked Save Garage 1.68.0 (doctor --live, listings, real engine writes on save copies compared with 1.64.0 byte for byte); the independent verifier pass carries from 0.10.x; console results remain the owner's (STATE.md)
 Verdict: usable-with-gaps
 Bar: Save Garage's own desktop app (manual per-tab editing with its checks and backups), and an agent CLI that a fresh model can drive from one small listing
 
 | Dimension | Score | Evidence |
 |---|---|---|
+| Save Garage 1.70.0 (0.13.2) | 4 | compare: 9 edits byte-identical to 1.69.1, the others differ only in look records and render cache; the old eye defect seen in 1.69.1 output (worn outfit kept the old eye kit) and refused now. Not checked: anything in the game. |
 | Read commands honour `--save` (0.13.1) | 4 | cmd: `python tests/run_tests.py` 85 tests; eight readers went through one picker, and a test fails when a reader picks the newest save by itself. Not checked: the cloud with a signed-in Save Garage. |
 | Works as asked (every requested feature, end to end) | 4 | run: every 1.63-1.64 option (`headswap` both skins, `--redraw`, `reset-sliders`, `dress --force --wear`) written by the real 1.64.0 engine to a save copy and read back (`now: vicki`, 0 shape kits after reset); `install --dry-run` against the cloud: skirt+sarong refused `slot_clash` without `--layer`, accepted with it. Not loaded on a console yet (owner tests queued in STATE.md NEXT ACTION) |
 | Output quality (look, feel, sound, craft against the bar) | 4 | run: `guide --json` 4474 bytes; each new option states its Save Garage version and console status in the dry run; refusals carry `fix` (slot_clash now names `--layer`) |
