@@ -1,6 +1,6 @@
 # STATE: GTA 6 Save Forge
 
-Latest change, 0.13.2 (2026-12-30, not released yet): see the top of `CHANGELOG.md`; evidence in `QUALITY.md`. The open rows of the audit of that day are in the bundle's `PLAN.md` (T01).
+Latest change, 0.13.2 (2026-12-31): see the top of `CHANGELOG.md`; evidence in `QUALITY.md`. The open rows of the audit of that day are in the bundle's `PLAN.md` (T01).
 
 Version: 0.13.2 (src/gta6forge/__init__.py owns it; tests check this line and the CHANGELOG section).
 
@@ -8,7 +8,10 @@ Map, contract and release steps: `AGENTS.md`. History: `CHANGELOG.md` and `gh re
 
 ## Last known good
 
-- Published: v0.13.1 on `7266f4e` (`ci` run 52627495848 and `CodeQL` 52627495785 green, release run 52627967276, alerts
+- Published: v0.13.2 on `d6ea84b` (`ci` run 52897920725, `CodeQL` 52897920753 and release run 52898156517 green, alerts 0, win64
+  zip sha256 `1a1e6b6c2847e1a96589a5dc08e7cce83159a6ae77d883bb724b980c9f1b3b1c` matches SHA256SUMS, installed here, `doctor`
+  all OK). Rollback: v0.13.1.
+- Before it: v0.13.1 on `7266f4e` (`ci` run 52627495848 and `CodeQL` 52627495785 green, release run 52627967276, alerts
   0, assets match the release digests, win64 zip sha256 `5a2f42f69adea44c64311bcfaa58d81832b81d87d12d3eaa9e32ffadc99c5d43`,
   installed here, `doctor` all OK). Rollback: v0.13.0 on `fb3701f`.
 - Save Garage 1.70.0 checked on its checksum-verified Windows zip (sha256 30f34322...): `doctor --live` all OK (5445
